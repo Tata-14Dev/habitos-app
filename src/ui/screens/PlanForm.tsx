@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { parseAR, todayISO, type ISODate } from '../../domain/dates'
-import { numberedItems, parseItemList, suggestedDeadline } from '../../domain/plans'
+import { deadlineMargin, numberedItems, paceForDeadline, parseItemList, suggestedDeadline } from '../../domain/plans'
 import { formatAmount } from '../../domain/progress'
 import type { PlanInput } from '../../data/repo'
 import type { Plan, PlanKind } from '../../data/types'
 import { Button, cx, Field, inputCls, MoreOptions } from '../components'
-import { WEEKDAY_NAMES, fmtDate, longDay } from '../format'
+import { WEEKDAY_NAMES, fmtDate, longDay, marginText } from '../format'
+import { SyllabusImport } from './SyllabusImport'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
 
@@ -37,9 +38,10 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 }
 
 /**
- * Create / edit a plan. The essentials go first (what, how many, how fast); the end date is
- * computed from them. Start date, rest days, a fixed deadline, unit and linked habit live in
- * "Más opciones".
+ * Create / edit a plan. The essentials go first (what and how many), then how to compute it:
+ * - "Elijo el ritmo": you say how much per day and the end date is computed;
+ * - "Tengo fecha límite": you say the date (the exam) and it recommends how much per day.
+ * Start date, rest days, unit and linked habit live in "Más opciones".
  * `total` (edit mode): current number of items or target, to suggest a new end date.
  */
 export function PlanForm({
@@ -59,7 +61,9 @@ export function PlanForm({
   const [unit, setUnit] = useState(plan?.unit ?? '')
   const [target, setTarget] = useState(plan?.target ? fmtDecimal(plan.target) : '')
   // Items: a count ("34", named "Room" → Room 1…34) or a pasted list.
-  const [itemsMode, setItemsMode] = useState<'count' | 'list'>('count')
+  // Or a syllabus ("programa") read into units and topics.
+  const [itemsMode, setItemsMode] = useState<'count' | 'list' | 'program'>('count')
+  const [programItems, setProgramItems] = useState('')
   const [count, setCount] = useState('')
   // "Ya hiciste hasta el": the first N items were done before the plan; the schedule starts at N + 1.
   const [doneUntil, setDoneUntil] = useState('')
@@ -69,9 +73,11 @@ export function PlanForm({
   const [startDate, setStart] = useState(plan?.startDate ?? todayISO())
   const [rest, setRest] = useState<number[]>(plan?.restWeekdays ?? [])
   const [blocked, setBlocked] = useState((plan?.blockedDates ?? []).map((d) => fmtDate(d)).join(', '))
-  // New plans: the end date is automatic unless the user sets one. Edits keep the saved one.
-  const [customDeadline, setCustomDeadline] = useState(editing)
+  // New plans: you pick the pace and the end date is computed. Edits keep the saved deadline.
+  const [calc, setCalc] = useState<'pace' | 'deadline'>(editing ? 'deadline' : 'pace')
   const [deadline, setDeadline] = useState(plan?.deadline ?? '')
+  // With a deadline the pace is the recommended one until you type your own (edits keep theirs).
+  const [paceTouched, setPaceTouched] = useState(editing)
   const [withHabit, setWithHabit] = useState(!plan)
 
   const isAmount = kind === 'amount'
@@ -85,7 +91,8 @@ export function PlanForm({
     .map((s) => parseAR(s, year))
   const blockedValid = blockedParsed.every(Boolean)
   const blockedDates = [...new Set(blockedParsed.filter(Boolean) as ISODate[])].sort()
-  const listCount = parseItemList(itemsText).length
+  const listText = itemsMode === 'program' ? programItems : itemsText
+  const listCount = parseItemList(listText).length
   const itemsTotal = itemsMode === 'count' ? countNum : listCount
   const priorNum = doneUntil.trim() ? Number(doneUntil) : 0
   const priorValid = Number.isInteger(priorNum) && priorNum >= 0 && (priorNum < itemsTotal || itemsTotal === 0)
@@ -93,8 +100,13 @@ export function PlanForm({
   // How much there is to do: target (amount), items to create (new) or existing ones (edit).
   // What's left to schedule: target (amount), items minus those already done (new) or the plan's remaining ones (edit).
   const total = isAmount ? targetNum : editing ? (currentTotal ?? 0) : itemsTotal - (priorValid ? priorNum : 0)
-  const autoEnd = startDate && paceNum > 0 && blockedValid ? suggestedDeadline(total, { startDate, pace: paceNum, restWeekdays: rest, blockedDates }) : null
-  const finalDeadline = customDeadline ? deadline : (autoEnd ?? '')
+  const byDeadline = calc === 'deadline'
+  const deadlineOk = byDeadline && !!deadline && !!startDate && deadline >= startDate && blockedValid
+  const recommended = deadlineOk ? paceForDeadline(total, { startDate, deadline, pace: 1, restWeekdays: rest, blockedDates }, kind) : null
+  const effPace = byDeadline && !paceTouched ? (recommended ?? 0) : paceNum
+  const autoEnd = startDate && effPace > 0 && blockedValid ? suggestedDeadline(total, { startDate, pace: effPace, restWeekdays: rest, blockedDates }) : null
+  const finalDeadline = byDeadline ? deadline : (autoEnd ?? '')
+  const margin = byDeadline && deadlineOk && autoEnd ? deadlineMargin(autoEnd, deadline, { startDate, pace: effPace, restWeekdays: rest, blockedDates }) : null
   const unitLabel = unit.trim() || (isAmount ? t('unidades') : t('ítems'))
 
   const valid =
@@ -102,11 +114,11 @@ export function PlanForm({
     !!startDate &&
     !!finalDeadline &&
     finalDeadline >= startDate &&
-    paceNum > 0 &&
+    effPace > 0 &&
     blockedValid &&
     rest.length < 7 &&
     (!isAmount || (targetNum > 0 && !!unit.trim())) &&
-    (isAmount || editing || ((itemsMode === 'list' || (Number.isInteger(countNum) && countNum > 0 && countNum <= 1000)) && priorValid))
+    (isAmount || editing || ((itemsMode === 'count' ? Number.isInteger(countNum) && countNum > 0 && countNum <= 1000 : listCount > 0) && priorValid))
 
   const toggleDay = (d: number) => setRest((r) => (r.includes(d) ? r.filter((x) => x !== d) : [...r, d]))
 
@@ -123,12 +135,12 @@ export function PlanForm({
           target: isAmount ? targetNum : undefined,
           startDate,
           deadline: finalDeadline,
-          pace: paceNum,
+          pace: effPace,
           restWeekdays: [...rest].sort(),
           blockedDates,
           withHabit,
           habitName: t('Estudiar {name}', { name: name.trim() }),
-          itemsText: isAmount || editing ? '' : itemsMode === 'count' ? numberedItems(prefix || t('Ítem'), countNum) : itemsText,
+          itemsText: isAmount || editing ? '' : itemsMode === 'count' ? numberedItems(prefix || t('Ítem'), countNum) : listText,
           priorCount: isAmount || editing ? 0 : priorNum,
         })
       }}
@@ -180,6 +192,7 @@ export function PlanForm({
               options={[
                 ['count', t('Cuántos son')],
                 ['list', t('Pegar la lista')],
+                ['program', t('📄 Programa')],
               ]}
             />
             {itemsMode === 'count' ? (
@@ -194,6 +207,28 @@ export function PlanForm({
                 </div>
                 <Field label={t('Se llaman (opcional)')} hint={t('Quedan: {list}…', { list: numberedItems(prefix || t('Ítem'), 2).replace('\n', ', ') })}>
                   <input className={inputCls} value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Room" />
+                </Field>
+              </div>
+            ) : itemsMode === 'program' ? (
+              <div className="space-y-3">
+                <SyllabusImport
+                  today={todayISO()}
+                  onChange={(r) => {
+                    setProgramItems(r.items)
+                    if (r.name && !name.trim()) setName(r.name)
+                  }}
+                  onPickDate={(d) => {
+                    setDeadline(d)
+                    setCalc('deadline')
+                    setPaceTouched(false)
+                  }}
+                  onEditList={(items) => {
+                    setItemsText(items)
+                    setItemsMode('list')
+                  }}
+                />
+                <Field label={t('Ya hiciste los primeros (opcional)')}>
+                  <input inputMode="numeric" className={inputCls} value={doneUntil} onChange={(e) => setDoneUntil(e.target.value)} placeholder="0" />
                 </Field>
               </div>
             ) : (
@@ -226,25 +261,94 @@ export function PlanForm({
         )
       )}
 
-      <Field label={t('Ritmo: {unit} por día', { unit: unitLabel })} hint={isAmount ? t('Puede tener decimales: 1,5 por día.') : t('Puede ser 0,5: uno cada dos días.')}>
-        <input inputMode="decimal" className={inputCls} value={pace} onChange={(e) => setPace(e.target.value)} />
+      <Segmented
+        value={calc}
+        onChange={(v) => {
+          // Going back to "Elijo el ritmo" keeps the recommended pace as a starting point.
+          if (v === 'pace' && byDeadline && !paceTouched && recommended) setPace(fmtDecimal(Math.round(recommended * 100) / 100))
+          if (v === 'deadline') setPaceTouched(false)
+          setCalc(v)
+        }}
+        options={[
+          ['pace', t('Elijo el ritmo')],
+          ['deadline', t('Tengo fecha límite')],
+        ]}
+      />
+
+      {byDeadline && (
+        <Field label={t('Fecha límite (el examen, la entrega…)')}>
+          <input
+            type="date"
+            className={inputCls}
+            value={deadline}
+            min={startDate}
+            onChange={(e) => {
+              setDeadline(e.target.value)
+              if (!editing) setPaceTouched(false)
+            }}
+          />
+        </Field>
+      )}
+
+      <Field
+        label={t('Ritmo: {unit} por día', { unit: unitLabel })}
+        hint={
+          byDeadline
+            ? t('Te lo calculo con la fecha límite; si querés, poné otro.')
+            : isAmount
+              ? t('Puede tener decimales: 1,5 por día.')
+              : t('Puede ser 0,5: uno cada dos días.')
+        }
+      >
+        <input
+          inputMode="decimal"
+          className={inputCls}
+          value={byDeadline && !paceTouched ? (recommended ? fmtDecimal(Math.round(recommended * 100) / 100) : '') : pace}
+          onChange={(e) => {
+            setPace(e.target.value)
+            setPaceTouched(true)
+          }}
+        />
       </Field>
 
       <div className="rounded-xl bg-primary/15 p-3 text-sm dark:bg-primary/10" aria-live="polite">
-        {customDeadline ? (
-          <>
-            <span className="block">
-              {t('📅 Fecha límite:')} {deadline ? <strong>{fmtDate(deadline)}</strong> : t('elegila en Más opciones')}
+        {byDeadline ? (
+          !deadline ? (
+            <span className="text-ink-soft dark:text-neutral-400">{t('📅 Elegí la fecha límite y te digo cuánto hacer por día.')}</span>
+          ) : !deadlineOk ? (
+            <span>{t('⚠️ La fecha límite tiene que ser el día de inicio o después.')}</span>
+          ) : !recommended ? (
+            <span className="text-ink-soft dark:text-neutral-400">
+              {isAmount ? t('📅 Completá el total y te digo cuánto hacer por día.') : t('📅 Completá cuántos son y te digo cuántos hacer por día.')}
             </span>
-            {autoEnd && (
-              <span className="mt-1 block text-ink-soft dark:text-neutral-400">
-                {t('A este ritmo terminarías el {date}.', { date: fmtDate(autoEnd) })}{' '}
-                <button type="button" className="underline" onClick={() => setCustomDeadline(false)}>
-                  {t('Usar esa fecha')}
-                </button>
+          ) : (
+            <>
+              <span className="block">
+                {t('📚 Para llegar al')} <strong>{fmtDate(deadline)}</strong>
+                {': '}
+                <strong>
+                  {!isAmount && recommended < 1
+                    ? t('1 cada {n} días', { n: Math.round(1 / recommended) })
+                    : t('{n} {unit} por día', { n: formatAmount(recommended), unit: unitLabel })}
+                </strong>
               </span>
-            )}
-          </>
+              <span className="block text-ink-soft dark:text-neutral-400">
+                {paceTouched && Math.abs(effPace - recommended) > 1e-9
+                  ? t('A {pace} por día terminás el {date}.', { pace: formatAmount(effPace), date: fmtDate(autoEnd ?? deadline) })
+                  : t('Terminás el {date}.', { date: fmtDate(autoEnd ?? deadline) })}{' '}
+                {margin !== null && marginText(margin)}
+                {rest.length ? t(', sin contar los días de descanso') : ''}
+                {paceTouched && Math.abs(effPace - recommended) > 1e-9 && (
+                  <>
+                    {' '}
+                    <button type="button" className="underline" onClick={() => setPaceTouched(false)}>
+                      {t('Usar el recomendado')}
+                    </button>
+                  </>
+                )}
+              </span>
+            </>
+          )
         ) : autoEnd ? (
           <>
             <span className="block">
@@ -267,23 +371,10 @@ export function PlanForm({
         )}
       </div>
 
-      <MoreOptions hint={t('Inicio, días de descanso, fecha límite propia…')}>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t('Inicio')}>
-            <input type="date" className={inputCls} value={startDate} onChange={(e) => setStart(e.target.value)} />
-          </Field>
-          <Field label={t('Fecha límite')}>
-            <input
-              type="date"
-              className={inputCls}
-              value={finalDeadline}
-              onChange={(e) => {
-                setDeadline(e.target.value)
-                setCustomDeadline(true)
-              }}
-            />
-          </Field>
-        </div>
+      <MoreOptions hint={t('Inicio, días de descanso, unidad…')}>
+        <Field label={t('Inicio')}>
+          <input type="date" className={inputCls} value={startDate} onChange={(e) => setStart(e.target.value)} />
+        </Field>
         <div>
           <span className="mb-1 block text-sm text-ink-soft dark:text-neutral-400">{t('Días de descanso')}</span>
           <div className="mb-2 grid grid-cols-3 gap-2">

@@ -17,3 +17,4 @@
 - **Recordatorio de hábitos por momento del día:** un aviso a la mañana, otro a la tarde y otro a la noche, cada uno con los hábitos de ese momento.
 - **Notificaciones push en inglés:** hoy el recordatorio y el resumen semanal salen en español (los arma el servidor). Habría que guardar el idioma en Ajustes y elegir los textos en la Edge Function.
 - **Comidas en inglés:** el diccionario y el separador entienden comidas y frases en español.
+- **Programa de la materia, mejoras posibles:** días de repaso antes del examen ("terminar 3 días antes"); varios parciales con sus unidades ("1er parcial: unidades 1 a 3") como planes o tramos separados; leer fotos o PDFs escaneados (OCR con Tesseract.js, ~10 MB); con IA (una Edge Function con API key, del lado del servidor) para programas sin estructura o para estimar cuánto pesa cada tema.

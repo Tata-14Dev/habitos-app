@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentItem, marginLabel, numberedItems, numberingOf, parseItemList, situationLabel, suggestedDeadline, toScheduleConfig, toScheduleItems } from './plans'
+import { currentItem, deadlineMargin, paceForDeadline, marginLabel, numberedItems, numberingOf, parseItemList, situationLabel, suggestedDeadline, toScheduleConfig, toScheduleItems } from './plans'
 import { buildBaseline, computePlanMetrics, projectSchedule } from './schedule'
 
 describe('parseItemList', () => {
@@ -110,5 +110,48 @@ describe('numbering', () => {
     expect(numberingOf(['Intro', 'Room 33', 'Room 34'])).toEqual({ prefix: 'Room', last: 34 })
     expect(numberingOf(['Splunk basics'])).toBeNull()
     expect(numberedItems('Room', 3, 35)).toBe('Room 35\nRoom 36\nRoom 37')
+  })
+})
+
+describe('paceForDeadline', () => {
+  // 2026-11-16 is a Monday; 16/11 → 05/12 is 20 days.
+  const cfg = { startDate: '2026-11-16', deadline: '2026-12-05', pace: 1, restWeekdays: [] as number[], blockedDates: [] as string[] }
+
+  it('items: whole number per day, rounded up so it ends by the deadline', () => {
+    expect(paceForDeadline(34, cfg, 'items')).toBe(2)
+    expect(suggestedDeadline(34, { ...cfg, pace: 2 })! <= cfg.deadline).toBe(true)
+    expect(paceForDeadline(20, cfg, 'items')).toBe(1)
+  })
+
+  it('items: one every k days when there are more days than items', () => {
+    expect(paceForDeadline(6, cfg, 'items')).toBeCloseTo(1 / 3)
+    expect(suggestedDeadline(6, { ...cfg, pace: 1 / 3 })! <= cfg.deadline).toBe(true)
+  })
+
+  it('amounts: rounded up to 0.1, whole numbers from 10 per day', () => {
+    expect(paceForDeadline(30, cfg, 'amount')).toBe(1.5)
+    expect(paceForDeadline(31, cfg, 'amount')).toBe(1.6)
+    expect(paceForDeadline(301, cfg, 'amount')).toBe(16)
+  })
+
+  it('counts only available days (rest weekdays, blocked dates)', () => {
+    // Without Sundays: 17 available days → 34 / 17 = 2; without weekends: 14 → 3.
+    expect(paceForDeadline(34, { ...cfg, restWeekdays: [0] }, 'items')).toBe(2)
+    expect(paceForDeadline(34, { ...cfg, restWeekdays: [6, 0] }, 'items')).toBe(3)
+  })
+
+  it('null when there is nothing to do or no day before the deadline', () => {
+    expect(paceForDeadline(0, cfg, 'items')).toBeNull()
+    expect(paceForDeadline(10, { ...cfg, deadline: '2026-11-15' }, 'items')).toBeNull()
+  })
+})
+
+describe('deadlineMargin', () => {
+  const cfg = { startDate: '2026-11-16', pace: 1, restWeekdays: [0], blockedDates: [] as string[] }
+  it('available days to spare (positive) or late (negative)', () => {
+    expect(deadlineMargin('2026-12-03', '2026-12-05', cfg)).toBe(2)
+    expect(deadlineMargin('2026-12-05', '2026-12-05', cfg)).toBe(0)
+    // 06/12 is a Sunday: late by 2 available days (07 and 08).
+    expect(deadlineMargin('2026-12-08', '2026-12-05', cfg)).toBe(-2)
   })
 })

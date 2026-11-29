@@ -1,6 +1,6 @@
 /** Plan helpers that are NOT part of the scheduling exercise. */
-import type { ISODate } from './dates'
-import { nthAvailableDay, type ScheduleConfig, type ScheduleItem } from './schedule'
+import { addDays, type ISODate } from './dates'
+import { countAvailableDays, nthAvailableDay, type ScheduleConfig, type ScheduleItem } from './schedule'
 
 export interface ParsedItem {
   title: string
@@ -105,4 +105,30 @@ export function suggestedDeadline(total: number, config: Omit<ScheduleConfig, 'd
 export function numberedItems(prefix: string, count: number, startAt = 1): string {
   const name = prefix.trim() || 'Ítem'
   return Array.from({ length: Math.max(0, Math.floor(count)) }, (_, i) => `${name} ${startAt + i}`).join('\n')
+}
+
+/**
+ * Pace needed to finish `total` by `config.deadline`, rounded to something you can follow:
+ * - items: a whole number per day, or "one every k days" (1/k) when there are more days than items;
+ * - amounts: rounded up to 0.1 (to a whole number from 10 per day on).
+ * Always rounded UP, so the plan ends on or before the deadline. `null` if there's nothing to do
+ * or no available day between the start and the deadline.
+ * @example paceForDeadline(34, { startDate: '2026-11-16', deadline: '2026-12-05', … }, 'items') → 2 (20 days)
+ */
+export function paceForDeadline(total: number, config: ScheduleConfig, kind: 'items' | 'amount'): number | null {
+  if (!(total > 0)) return null
+  const days = countAvailableDays(config.startDate, config.deadline, config)
+  if (days < 1) return null
+  const raw = total / days
+  if (kind === 'items') return raw <= 1 ? 1 / Math.floor(days / total) : Math.ceil(raw - 1e-9)
+  return raw >= 10 ? Math.ceil(raw - 1e-9) : Math.ceil(raw * 10 - 1e-9) / 10
+}
+
+/**
+ * Available days between the end date and the deadline: positive = days to spare, negative = days late.
+ * @example deadlineMargin('2026-12-03', '2026-12-05', cfg) → 2
+ */
+export function deadlineMargin(end: ISODate, deadline: ISODate, config: Omit<ScheduleConfig, 'deadline'>): number {
+  const cfg = { ...config, deadline }
+  return end <= deadline ? countAvailableDays(addDays(end, 1), deadline, cfg) : -countAvailableDays(addDays(deadline, 1), end, cfg)
 }

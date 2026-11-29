@@ -14,7 +14,8 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'] },
+      // PDF.js (only for reading a syllabus) stays out of the offline cache; it downloads when a PDF is opened.
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'], globIgnores: ['**/pdf*.js'] },
       manifest: {
         name: 'Hábitos',
         short_name: 'Hábitos',

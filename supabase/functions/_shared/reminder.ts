@@ -3,6 +3,8 @@
  * Edge Function can import it).
  */
 
+import { unitFor } from './units.ts'
+
 type ISODate = string
 
 /** Local date ('YYYY-MM-DD') and time ('HH:MM') of an instant in a time zone. */
@@ -126,7 +128,7 @@ export function buildReminder(date: ISODate, d: ReminderData): { title: string; 
   for (const plan of live(d.plans)) {
     if (plan.kind === 'amount') {
       const due = amountDueToday(plan, live(d.planLogs ?? []).filter((l) => l.planId === plan.id), date)
-      if (due > 0) lines.push(`📚 ${plan.name}: hoy tocan ${String(due).replace('.', ',')}${plan.unit ? ` ${plan.unit}` : ''}`)
+      if (due > 0) lines.push(`📚 ${plan.name}: hoy ${due === 1 ? 'toca' : 'tocan'} ${String(due).replace('.', ',')}${plan.unit ? ` ${unitFor(due, plan.unit)}` : ''}`)
       continue
     }
     const proj = live(d.projections).find((p) => p.planId === plan.id)
@@ -212,7 +214,7 @@ export function buildWeeklySummary(date: ISODate, d: WeeklyData): { title: strin
   for (const plan of d.plans.filter((p) => !p.deletedAt)) {
     if (plan.kind === 'amount') {
       const sum = (d.planLogs ?? []).filter((l) => !l.deletedAt && l.planId === plan.id && l.date >= from && l.date <= date).reduce((s, l) => s + l.amount, 0)
-      if (sum > 0) lines.push(`📚 ${plan.name}: ${fmt1(sum)}${plan.unit ? ` ${plan.unit}` : ''} esta semana`)
+      if (sum > 0) lines.push(`📚 ${plan.name}: ${fmt1(sum)}${plan.unit ? ` ${unitFor(Math.round(sum * 10) / 10, plan.unit)}` : ''} esta semana`)
       continue
     }
     const items = d.planItems.filter((i) => !i.deletedAt && i.planId === plan.id)

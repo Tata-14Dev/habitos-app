@@ -77,6 +77,11 @@ describe('amount plans', () => {
     const r = buildReminder('2026-11-16', { tasks: [], habits: [], plans: [plan], planItems: [], projections: [], planLogs: [] })
     expect(r.body).toBe('📚 Inglés: hoy tocan 2 horas')
   })
+
+  it('con 1, la unidad y el verbo van en singular', () => {
+    const r = buildReminder('2026-11-16', { tasks: [], habits: [], planItems: [], projections: [], planLogs: [], plans: [{ ...plan, pace: 1 }] })
+    expect(r.body).toBe('📚 Inglés: hoy toca 1 hora')
+  })
 })
 
 describe('habit types in the reminder', () => {

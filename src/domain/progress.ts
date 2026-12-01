@@ -9,6 +9,7 @@
 import { diffDays, maxISO, minISO, type ISODate } from './dates'
 import { countAvailableDays, isAvailableDay, nextAvailableDay, nthAvailableDay, type ScheduleConfig } from './schedule'
 import { fmtDecimal } from './numberFormat'
+import { unitFor } from './units'
 
 export interface AmountLog {
   date: ISODate
@@ -95,8 +96,8 @@ export function computeAmountMetrics(
   }
 }
 
-/** "1,5 h" style: up to 2 decimals with a decimal comma, plus the unit. */
+/** "1,5 h" style: up to 2 decimals with a decimal comma, plus the unit ("1 hora", "2 horas"). */
 export function formatAmount(n: number, unit?: string): string {
   const num = fmtDecimal(round2(n))
-  return unit ? `${num} ${unit}` : num
+  return unit ? `${num} ${unitFor(round2(n), unit)}` : num
 }

@@ -1,9 +1,13 @@
 /** English UI strings, keyed by the Spanish source text (see i18n.ts). */
 export const EN: Record<string, string> = {
   // format.ts
-  '✅ Al día (+{n})': '✅ On track (+{n})',
   '✅ Al día': '✅ On track',
-  '⚠️ Atrasado {n}': '⚠️ Behind by {n}',
+  '🎉 Terminado': '🎉 Finished',
+  '⚠️ Atrasado 1 día ({amount})': '⚠️ 1 day behind ({amount})',
+  '⚠️ Atrasado {n} días ({amount})': '⚠️ {n} days behind ({amount})',
+  '✅ Adelantado {amount}': '✅ {amount} ahead',
+  '✅ Adelantado 1 día ({amount})': '✅ 1 day ahead ({amount})',
+  '✅ Adelantado {n} días ({amount})': '✅ {n} days ahead ({amount})',
   '✅ Justo a tiempo': '✅ Right on time',
   '✅ Te sobra 1 día': '✅ 1 day to spare',
   '✅ Te sobran {n} días': '✅ {n} days to spare',
@@ -237,7 +241,7 @@ export const EN: Record<string, string> = {
   'Panel': 'Dashboard',
   'Progreso': 'Progress',
   'Situación': 'Status',
-  'Debería llevar {should}, llevo {done}': 'Should have {should}, have {done}',
+  'Debería llevar {should}, llevo {done} (contando hoy)': 'Should have {should}, have {done} (counting today)',
   'Margen': 'Margin',
   'Límite {date}': 'Deadline {date}',
   'Fin estimado': 'Estimated end',
@@ -286,7 +290,7 @@ export const EN: Record<string, string> = {
   'Otra cantidad ({unit})': 'Other amount ({unit})',
   'Cantidad de {unit} para sumar hoy': 'Amount of {unit} to add today',
   'Sumar': 'Add',
-  'Deberías llevar {should}, llevás {done}': 'Should have {should}, have {done}',
+  'Deberías llevar {should}, llevás {done} (contando hoy)': 'Should have {should}, have {done} (counting today)',
   'Menos de {n}/día': 'Less than {n}/day',
   '+ Otro día': '+ Another day',
   'Registro': 'Log',

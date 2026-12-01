@@ -1,3 +1,5 @@
+import { formatAmount } from '../domain/progress'
+import type { Standing } from '../domain/standing'
 import { format } from 'date-fns'
 import { enUS, es } from 'date-fns/locale'
 import { diffDays, formatAR, parseISO, weekday, type ISODate } from '../domain/dates'
@@ -27,11 +29,14 @@ export const WEEKDAY_NAMES =
     ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     : ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
-/** "✅ Al día (+2)" / "⚠️ Atrasado 3". */
-export function situationText(diff: number): string {
-  if (diff > 0) return t('✅ Al día (+{n})', { n: diff })
-  if (diff === 0) return t('✅ Al día')
-  return t('⚠️ Atrasado {n}', { n: -diff })
+/** "⚠️ Atrasado 3 días (6 rooms)" / "✅ Adelantado 1 día (2 rooms)" / "✅ Al día" / "🎉 Terminado". */
+export function standingText(s: Standing, unit: string): string {
+  if (s.kind === 'finished') return t('🎉 Terminado')
+  if (s.kind === 'onTrack') return t('✅ Al día')
+  const amount = formatAmount(s.amount, unit)
+  if (s.kind === 'behind') return tn(s.days, '⚠️ Atrasado 1 día ({amount})', '⚠️ Atrasado {n} días ({amount})', { amount })
+  if (s.days === 0) return t('✅ Adelantado {amount}', { amount })
+  return tn(s.days, '✅ Adelantado 1 día ({amount})', '✅ Adelantado {n} días ({amount})', { amount })
 }
 
 /** "✅ Te sobran 4 días" / "✅ Justo a tiempo" / "⚠️ Te pasás 2 días". */

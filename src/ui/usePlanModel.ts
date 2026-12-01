@@ -8,6 +8,7 @@ import { safeCall, type Safe } from '../domain/errors'
 import { toScheduleConfig, toScheduleItems } from '../domain/plans'
 import { computePlanMetrics, projectSchedule, type DateMap, type PlanMetrics } from '../domain/schedule'
 import { ensureBaseline, saveProjection } from '../data/repo'
+import { itemStanding, type Standing } from '../domain/standing'
 import { computeAmountMetrics, type AmountPlanMetrics } from '../domain/progress'
 import type { Plan, PlanItem, PlanLog } from '../data/types'
 import { t } from './i18n'
@@ -15,6 +16,8 @@ import { t } from './i18n'
 export interface PlanModel {
   projection: Safe<DateMap>
   metrics: Safe<PlanMetrics>
+  /** Really behind / ahead today, whatever the deadline says. */
+  standing: Standing | null
   /** Simple counts that don't need the exercise. */
   doneCount: number
   total: number
@@ -40,6 +43,7 @@ export function usePlanModel(plan: Plan | undefined, items: PlanItem[] | undefin
     return {
       projection,
       metrics,
+      standing: itemStanding(sItems, plan.baseline, config, today),
       doneCount: items.filter((i) => i.done).length,
       total: items.length,
       pending: [...pending],

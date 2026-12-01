@@ -9,7 +9,7 @@ import { usePlanModel } from '../usePlanModel'
 import { AmountSummary } from './AmountPlan'
 import { CurrentLine } from './CurrentLine'
 import { PlanForm } from './PlanForm'
-import { fmtDate, marginText } from '../format'
+import { fmtDate, standingText } from '../format'
 import { t } from '../i18n'
 
 export function PlansScreen() {
@@ -68,11 +68,11 @@ function ItemsSummary({ plan, today }: { plan: Plan; today: string }) {
   const model = usePlanModel(plan, items, today)
   return (
     <>
-        <div className="mb-1 flex justify-between text-sm">
+        <div className="mb-1 flex justify-between gap-3 text-sm">
           <span>
             {model?.doneCount ?? 0}/{model?.total ?? 0} {plan.unit ?? t('hechos')}
           </span>
-          {model?.metrics.ok && model.metrics.value.marginDays !== null && <span>{marginText(model.metrics.value.marginDays)}</span>}
+          {model?.standing && <span className="text-right">{standingText(model.standing, plan.unit ?? t('ítems'))}</span>}
         </div>
         <ProgressBar value={model?.total ? model.doneCount / model.total : null} />
         {items && <CurrentLine items={items} />}

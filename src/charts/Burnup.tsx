@@ -9,6 +9,7 @@ import { useChartColors } from '../ui/palette'
 import { fmtDate } from '../ui/format'
 import { t } from '../ui/i18n'
 import { fmtDecimal } from '../domain/numberFormat'
+import { unitFor } from '../domain/units'
 
 const NAMES: Record<string, string> = { real: t('Real'), projection: t('Proyección'), plan: t('Plan original') }
 
@@ -18,6 +19,7 @@ export function BurnupChart({ data, total, unit, height = 200 }: { data: BurnupP
   const { ink, grid, surface } = pal
   const rows = data.map((p) => ({ ...p, label: fmtDate(p.date, false) }))
   const fmt = (v: number) => fmtDecimal(Math.round(v * 10) / 10)
+  const withUnit = (v: number) => (unit ? `${fmt(v)} ${unitFor(Math.round(v * 10) / 10, unit)}` : fmt(v))
   return (
     <div>
       <div className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft dark:text-neutral-400" aria-hidden>
@@ -31,7 +33,7 @@ export function BurnupChart({ data, total, unit, height = 200 }: { data: BurnupP
           <span className="inline-block w-4 border-t-2 border-dashed" style={{ borderColor: ink }} /> {NAMES.plan}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block w-4 border-t border-dotted" style={{ borderColor: ink }} /> {t('Total ({n})', { n: `${fmt(total)}${unit ? ` ${unit}` : ''}` })}
+          <span className="inline-block w-4 border-t border-dotted" style={{ borderColor: ink }} /> {t('Total ({n})', { n: withUnit(total) })}
         </span>
       </div>
       <div style={{ height }} className="w-full">
@@ -43,7 +45,7 @@ export function BurnupChart({ data, total, unit, height = 200 }: { data: BurnupP
             <ReferenceLine y={total} stroke={ink} strokeDasharray="1 3" />
             <Tooltip
               cursor={{ stroke: ink, strokeDasharray: '3 3' }}
-              formatter={(v, name) => [typeof v === 'number' ? `${fmt(v)}${unit ? ` ${unit}` : ''}` : '—', NAMES[String(name)] ?? String(name)]}
+              formatter={(v, name) => [typeof v === 'number' ? withUnit(v) : '—', NAMES[String(name)] ?? String(name)]}
               contentStyle={{ borderRadius: 12, border: 'none', background: surface, color: pal.text, boxShadow: '0 2px 8px rgba(0,0,0,.15)' }}
               labelStyle={{ color: ink }}
             />

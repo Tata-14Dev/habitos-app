@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createPlan } from '../../data/repo'
-import { loadExample } from '../../data/seed'
 import type { Plan } from '../../data/types'
+import { unitFor } from '../../domain/units'
 import { Button, Card, Empty, ProgressBar, SectionTitle, Sheet } from '../components'
 import { usePlanItems, usePlans, useToday } from '../hooks'
 import { usePlanModel } from '../usePlanModel'
@@ -29,9 +29,6 @@ export function PlansScreen() {
       {!plans?.length ? (
         <Card>
           <Empty>{t('Todavía no tenés planes.')}</Empty>
-          <Button className="w-full" onClick={() => void loadExample()}>
-            {t('Cargar ejemplo (SOC Level 1)')}
-          </Button>
         </Card>
       ) : (
         plans.map((p) => <PlanCard key={p.id} plan={p} />)
@@ -70,7 +67,7 @@ function ItemsSummary({ plan, today }: { plan: Plan; today: string }) {
     <>
         <div className="mb-1 flex justify-between gap-3 text-sm">
           <span>
-            {model?.doneCount ?? 0}/{model?.total ?? 0} {plan.unit ?? t('hechos')}
+            {model?.doneCount ?? 0}/{model?.total ?? 0} {unitFor(model?.total ?? 0, plan.unit ?? t('hechos'))}
           </span>
           {model?.standing && <span className="text-right">{standingText(model.standing, plan.unit ?? t('ítems'))}</span>}
         </div>

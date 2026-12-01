@@ -14,7 +14,7 @@ import { usePlanLogs } from '../hooks'
 import { useAmountModel } from '../usePlanModel'
 import { fmtDate, marginText, standingText } from '../format'
 import { fmtDecimal } from '../../domain/numberFormat'
-import { t } from '../i18n'
+import { t, tn } from '../i18n'
 
 const parseNum = (s: string) => Number(s.replace(',', '.'))
 
@@ -29,8 +29,8 @@ function todayLine(m: AmountPlanMetrics, unit?: string): string {
   if (m.pending === 0) return t('Plan completo 🎉')
   if (m.todayRemaining > 0) {
     return m.doneToday > 0
-      ? t('Llevás {done} hoy, te faltan {left}', { done: formatAmount(m.doneToday, unit), left: formatAmount(m.todayRemaining, unit) })
-      : t('Hoy te tocan {n}', { n: formatAmount(m.todayRemaining, unit) })
+      ? tn(m.todayRemaining, 'Llevás {done} hoy, te falta {left}', 'Llevás {done} hoy, te faltan {left}', { done: formatAmount(m.doneToday, unit), left: formatAmount(m.todayRemaining, unit) })
+      : tn(m.todayRemaining, 'Hoy te toca {n}', 'Hoy te tocan {n}', { n: formatAmount(m.todayRemaining, unit) })
   }
   if (m.doneToday > 0) return t('Hoy hiciste {n} 🎉', { n: formatAmount(m.doneToday, unit) })
   return t('Hoy no te toca nada de este plan')

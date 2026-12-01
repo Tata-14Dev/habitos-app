@@ -4,8 +4,8 @@ test('modo demo: datos de ejemplo en una base aparte', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
 
-  // Empty app → invitation to try the demo
-  await page.goto('/')
+  // The demo starts from Settings
+  await page.goto('/ajustes')
   await page.getByRole('button', { name: /Probar la demo/ }).click()
   await expect(page.getByText(/Modo demo: datos de ejemplo/)).toBeVisible()
 
@@ -68,7 +68,7 @@ test('modo demo: datos de ejemplo en una base aparte', async ({ page }) => {
   // Leaving the demo goes back to the real (still empty) database
   await page.getByRole('button', { name: 'Salir', exact: true }).click()
   await expect(page.getByText(/Modo demo: datos de ejemplo/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Probar la demo/ })).toBeVisible()
+  await expect(page.getByText('Hoy no te toca ningún hábito.')).toBeVisible()
 
   expect(errors).toEqual([])
 })

@@ -82,7 +82,7 @@ export function PlanDetailScreen() {
         ) : (
           <div className="space-y-3">
             {prior.length > 0 && (
-              <MoreOptions summary={t('✓ {n} hechos antes del plan', { n: prior.length })} hint={`${prior[0].title} → ${prior[prior.length - 1].title}`}>
+              <MoreOptions summary={tn(prior.length, '✓ 1 hecho antes del plan', '✓ {n} hechos antes del plan')} hint={`${prior[0].title} → ${prior[prior.length - 1].title}`}>
                 <ul className="divide-y divide-line dark:divide-neutral-700">
                   {prior.map((it) => (
                     <li key={it.id}>
@@ -380,7 +380,7 @@ function PriorForm({ plan, items, today, onDone }: { plan: Plan; items: PlanItem
       <p className="text-sm text-ink-soft dark:text-neutral-400">
         {valid && next
           ? t(
-              'Del 1 al {n} quedan como hechos antes del plan (no cuentan como atraso ni como hechos hoy). Arrancás en {next} y el cronograma se rearma desde hoy con los {left} que faltan.',
+              'Ya hechos antes del plan: {n} (no cuentan como atraso ni como hechos hoy). Arrancás en {next} y el cronograma se rearma desde hoy. Quedan por repartir: {left}.',
               { n: num, next: next.title, left: items.length - num },
             )
           : t('Poné un número entre 0 y {max}. Si te faltan ítems, primero agregalos con "+ Ítems".', { max: items.length - 1 })}

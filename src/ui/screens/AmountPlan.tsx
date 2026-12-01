@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { type ISODate } from '../../domain/dates'
 import { formatAmount, type AmountPlanMetrics } from '../../domain/progress'
+import { amountStanding } from '../../domain/standing'
 import { amountBurnup } from '../../domain/burnup'
 import { toScheduleConfig } from '../../domain/plans'
 import { BurnupChart } from '../../charts/Burnup'
@@ -11,17 +12,16 @@ import type { Plan, PlanLog } from '../../data/types'
 import { Button, Card, cx, Empty, Field, inputCls, ProgressBar, SectionTitle, Sheet } from '../components'
 import { usePlanLogs } from '../hooks'
 import { useAmountModel } from '../usePlanModel'
-import { fmtDate, marginText } from '../format'
+import { fmtDate, marginText, standingText } from '../format'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
 
 const parseNum = (s: string) => Number(s.replace(',', '.'))
 
-/** "✅ Al día (+1,5 h)" / "⚠️ Atrasado 2 h". */
-function amountSituation(diff: number, unit?: string): string {
-  if (diff > 0) return t('✅ Al día (+{n})', { n: formatAmount(diff, unit) })
-  if (diff === 0) return t('✅ Al día')
-  return t('⚠️ Atrasado {n}', { n: formatAmount(-diff, unit) })
+/** Really behind / ahead today, whatever the deadline says. */
+function amountStandingText(plan: Plan, done: number, today: ISODate): string | null {
+  const s = amountStanding(plan.target ?? 0, done, toScheduleConfig(plan), today)
+  return s && standingText(s, plan.unit ?? t('unidades'))
 }
 
 /** "Hoy te tocan 2 h" / "Hoy hiciste 3 h 🎉" / "Hoy no toca". */
@@ -112,8 +112,8 @@ export function AmountDashboard({ plan, logs, today }: { plan: Plan; logs: PlanL
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <Stat
               label={t('Situación')}
-              value={amountSituation(m.diff, plan.unit)}
-              sub={t('Deberías llevar {should}, llevás {done}', { should: formatAmount(m.shouldHaveDone), done: formatAmount(m.done) })}
+              value={amountStandingText(plan, m.done, today) ?? '—'}
+              sub={t('Deberías llevar {should}, llevás {done} (contando hoy)', { should: formatAmount(m.shouldHaveDone), done: formatAmount(m.done) })}
             />
             <Stat label={t('Margen')} value={m.marginDays === null ? '—' : marginText(m.marginDays)} sub={t('Límite {date}', { date: fmtDate(plan.deadline) })} />
             <Stat label={t('Fin estimado')} value={m.estimatedEnd ? fmtDate(m.estimatedEnd) : '—'} />
@@ -222,11 +222,11 @@ export function AmountToday({ plan, today }: { plan: Plan; today: ISODate }) {
       >
         {plan.name}
       </SectionTitle>
-      <div className="mb-2 flex items-center justify-between text-sm">
+      <div className="mb-2 flex items-center justify-between gap-3 text-sm">
         <span>
           {formatAmount(done)}/{formatAmount(target, plan.unit)}
         </span>
-        {m && m.marginDays !== null && <span className="font-medium">{marginText(m.marginDays)}</span>}
+        {m && <span className="text-right font-medium">{amountStandingText(plan, m.done, today)}</span>}
       </div>
       <ProgressBar value={target ? Math.min(1, done / target) : null} />
       {!model.ok && 'error' in model && <ErrorNotice error={model.error} />}
@@ -253,7 +253,7 @@ export function AmountSummary({ plan, today }: { plan: Plan; today: ISODate }) {
         <span>
           {formatAmount(done)}/{formatAmount(target, plan.unit)}
         </span>
-        {m && m.marginDays !== null && <span>{marginText(m.marginDays)}</span>}
+        {m && <span className="text-right">{amountStandingText(plan, m.done, today)}</span>}
       </div>
       <ProgressBar value={target ? Math.min(1, done / target) : null} />
     </>

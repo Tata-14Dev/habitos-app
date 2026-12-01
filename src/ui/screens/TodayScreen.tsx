@@ -6,7 +6,7 @@ import { formatTask, parseDictation, sortTasks } from '../../domain/tasks'
 import { addTasksFromText, carryOverTasks, deleteTask, setItemDone, setMood, updateTask } from '../../data/repo'
 import type { Plan, PlanItem, Task } from '../../data/types'
 import { Button, Card, Check, cx, Empty, inputCls, PendingNotice, ProgressBar, Scale, SectionTitle } from '../components'
-import { fmtDate, longDay, marginText, relativeDay } from '../format'
+import { fmtDate, longDay, relativeDay, standingText } from '../format'
 import { useDayMoods, useHabitLogs, useHabits, usePlanItems, usePlans, useSettings, useTasks, useToday, useLinkedHabitDays, useUpcomingTasks } from '../hooks'
 import { NewAchievementCard } from '../achievements'
 import { t, tn } from '../i18n'
@@ -267,11 +267,9 @@ function PlanToday({ plan, today }: { plan: Plan; today: string }) {
       >
         {plan.name}
       </SectionTitle>
-      <div className="mb-2 flex items-center justify-between text-sm">
+      <div className="mb-2 flex items-center justify-between gap-3 text-sm">
         <span>{t('{done}/{total} hechos', { done: model.doneCount, total: model.total })}</span>
-        {model.metrics.ok && model.metrics.value.marginDays !== null && (
-          <span className="font-medium">{marginText(model.metrics.value.marginDays)}</span>
-        )}
+        {model.standing && <span className="text-right font-medium">{standingText(model.standing, plan.unit ?? t('ítems'))}</span>}
       </div>
       <ProgressBar value={model.total ? model.doneCount / model.total : null} />
       <CurrentLine items={items} />

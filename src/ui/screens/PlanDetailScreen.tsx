@@ -28,7 +28,7 @@ import { AmountDashboard, LogHistory } from './AmountPlan'
 import { CurrentLine } from './CurrentLine'
 import { PlanForm } from './PlanForm'
 import { PlanPaceCard } from './PlanPace'
-import { fmtDate, marginText, situationText } from '../format'
+import { fmtDate, marginText, standingText } from '../format'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t, tn } from '../i18n'
 
@@ -215,7 +215,11 @@ function Dashboard({ plan, model, items, today }: { plan: Plan; model: PlanModel
 
       {m && (
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-          <Stat label={t('Situación')} value={situationText(m.diff)} sub={t('Debería llevar {should}, llevo {done}', { should: m.shouldHaveDone, done: m.done })} />
+          <Stat
+            label={t('Situación')}
+            value={model.standing ? standingText(model.standing, plan.unit ?? t('ítems')) : '—'}
+            sub={t('Debería llevar {should}, llevo {done} (contando hoy)', { should: m.shouldHaveDone, done: m.done })}
+          />
           <Stat label={t('Margen')} value={m.marginDays === null ? '—' : marginText(m.marginDays)} sub={t('Límite {date}', { date: fmtDate(plan.deadline) })} />
           <Stat label={t('Fin estimado')} value={m.estimatedEnd ? fmtDate(m.estimatedEnd) : '—'} />
           <Stat

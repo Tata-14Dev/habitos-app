@@ -92,3 +92,52 @@ test('plan desde el programa de la materia (PDF)', async ({ page }) => {
   await expect(page.getByText('Números cuánticos', { exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('los recuadros dicen cuánto vas atrasado de verdad, no los días que sobran', async ({ page }) => {
+  await page.goto('/?demo=1')
+  const newPlan = async (name: string) => {
+    await page.getByRole('link', { name: /Planes/ }).first().click()
+    await page.getByRole('button', { name: '+ Nuevo' }).click()
+    await page.getByLabel('Nombre', { exact: true }).fill(name)
+  }
+  // Started 5 days ago, 1 per day, nothing done, and a deadline with plenty of room.
+  const startAndDeadline = async () => {
+    await page.getByText('Más opciones').click()
+    await page.getByLabel('Inicio', { exact: true }).fill(iso(inDays(-5)))
+    await page.getByRole('button', { name: 'Tengo fecha límite' }).click()
+    await page.getByLabel(/Fecha límite/).fill(iso(inDays(60)))
+    await page.getByLabel(/Ritmo/).fill('1')
+    await page.getByRole('button', { name: 'Crear plan' }).click()
+  }
+  await newPlan('Final atrasado')
+  await page.getByLabel('¿Cuántos en total?').fill('20')
+  await startAndDeadline()
+  // Plan page: the real delay, and the margin apart.
+  await expect(page.getByRole('heading', { level: 1, name: 'Final atrasado' })).toBeVisible()
+  await expect(page.getByText('⚠️ Atrasado 5 días (5 ítems)')).toBeVisible()
+  await expect(page.getByText(/Te sobran \d+ días/)).toBeVisible()
+
+  await newPlan('Lectura atrasada')
+  await page.getByRole('button', { name: /Por cantidad/ }).click()
+  await page.getByLabel('Total a completar').fill('20')
+  await page.getByLabel('Unidad', { exact: true }).fill('horas')
+  await startAndDeadline()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lectura atrasada' })).toBeVisible()
+
+  // Cards in Planes and Hoy.
+  await page.getByRole('link', { name: /Planes/ }).first().click()
+  await expect(page.getByRole('link', { name: /Final atrasado/ })).toContainText('⚠️ Atrasado 5 días (5 ítems)')
+  await expect(page.getByRole('link', { name: /Lectura atrasada/ })).toContainText('⚠️ Atrasado 5 días (5 horas)')
+  await expect(page.getByText(/Te sobran|Te pasás/)).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/planes-atraso.png', fullPage: true })
+
+  await page.getByRole('link', { name: /Hoy/ }).first().click()
+  const card = page.locator('section').filter({ hasText: 'Final atrasado' }).filter({ hasText: 'Ver plan' }).last()
+  await expect(card).toContainText('⚠️ Atrasado 5 días (5 ítems)')
+  await expect(page.getByText('⚠️ Atrasado 5 días (5 horas)')).toBeVisible()
+  await expect(page.getByText(/Te sobran|Te pasás/)).toHaveCount(0)
+  await card.screenshot({ path: 'test-results/hoy-atraso.png' })
+  // Doing one brings the delay down right away.
+  await card.getByRole('checkbox').first().click()
+  await expect(card).toContainText('⚠️ Atrasado 4 días (4 ítems)')
+})

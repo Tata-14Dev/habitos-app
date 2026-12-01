@@ -8,7 +8,7 @@ import { signIn, signOut, signUp, syncNow } from '../../data/sync'
 import { todayISO } from '../../domain/dates'
 import { Button, Card, cx, Field, inputCls, SectionTitle } from '../components'
 import { usePendingChanges, useSettings, useSyncState } from '../hooks'
-import { getLangPref, LANG, setLangPref, t, type LangPref } from '../i18n'
+import { getLangPref, LANG, setLangPref, t, tn, type LangPref } from '../i18n'
 import { getThemePref, setThemePref, type ThemePref } from '../theme'
 import { ColorsCard } from './ColorsCard'
 import { RemindersCard } from './RemindersCard'
@@ -97,15 +97,6 @@ export function SettingsScreen() {
       <Card>
         <SectionTitle>{t('Datos')}</SectionTitle>
         <div className="space-y-2">
-          {DEMO ? (
-            <Button className="w-full" onClick={exitDemo}>
-              {t('🧪 Salir del modo demo')}
-            </Button>
-          ) : (
-            <Button className="w-full" onClick={enterDemo}>
-              {t('🧪 Probar el modo demo (datos de ejemplo aparte)')}
-            </Button>
-          )}
           <Button
             className="w-full"
             onClick={async () => {
@@ -128,7 +119,7 @@ export function SettingsScreen() {
                 ['health', t('⚖️ Salud')],
               ] as [CsvKind, string][]
             ).map(([kind, label]) => (
-              <Button key={kind} onClick={() => void downloadCsv(kind).then((n) => setMsg(t('✅ Exportadas {n} filas.', { n })))}>
+              <Button key={kind} onClick={() => void downloadCsv(kind).then((n) => setMsg(tn(n, '✅ Exportada 1 fila.', '✅ Exportadas {n} filas.')))}>
                 {label}
               </Button>
             ))}
@@ -144,24 +135,55 @@ export function SettingsScreen() {
               if (!file) return
               try {
                 const n = await importBackup(JSON.parse(await file.text()))
-                setMsg(t('✅ Se importaron {n} registros.', { n }))
+                setMsg(tn(n, '✅ Se importó 1 registro.', '✅ Se importaron {n} registros.'))
               } catch (err) {
                 setMsg(`⚠️ ${(err as Error).message}`)
               }
             }}
           />
-          <Button
-            className="w-full"
-            onClick={async () =>
-              setMsg((await loadExample()) ? t('✅ Ejemplo cargado: plan SOC Level 1 con etapas y el hábito "Estudiar SOC".') : t('El ejemplo ya estaba cargado.'))
-            }
-          >
-            {t('🧪 Cargar ejemplo')}
-          </Button>
           {msg && <p className="text-sm">{msg}</p>}
         </div>
       </Card>
+
+      <ExamplesCard />
     </div>
+  )
+}
+
+/** Everything to try the app with sample data lives here, so the other screens stay clean. */
+function ExamplesCard() {
+  const [msg, setMsg] = useState<string | null>(null)
+  const hint = 'text-xs text-ink-soft dark:text-neutral-400'
+  return (
+    <Card>
+      <SectionTitle>{t('Datos de ejemplo')}</SectionTitle>
+      <div className="space-y-2">
+        {DEMO ? (
+          <Button className="w-full" onClick={exitDemo}>
+            {t('🧪 Salir del modo demo')}
+          </Button>
+        ) : (
+          <>
+            <Button className="w-full" onClick={enterDemo}>
+              {t('🧪 Probar la demo')}
+            </Button>
+            <p className={hint}>
+              {t('Mirá la app con seis semanas de datos de ejemplo: hábitos, un curso a mitad de camino, gráficos y salud. No toca tus datos.')}
+            </p>
+          </>
+        )}
+        <Button
+          className="w-full"
+          onClick={async () =>
+            setMsg((await loadExample()) ? t('✅ Ejemplo cargado: plan SOC Level 1 con etapas y el hábito "Estudiar SOC".') : t('El ejemplo ya estaba cargado.'))
+          }
+        >
+          {t('📋 Cargar el plan de ejemplo')}
+        </Button>
+        <p className={hint}>{t('Este sí se agrega a tus planes y hábitos.')}</p>
+        {msg && <p className="text-sm">{msg}</p>}
+      </div>
+    </Card>
   )
 }
 
@@ -203,7 +225,7 @@ function AccountCard() {
           {sync.realtime && <span className="ml-2 text-xs text-ink-soft dark:text-neutral-400">{t('⚡ en vivo')}</span>}
         </p>
         <p className="text-xs text-ink-soft dark:text-neutral-400">
-          {pending > 0 ? t('{n} cambios sin subir', { n: pending }) + ' · ' : ''}
+          {pending > 0 ? tn(pending, '1 cambio sin subir', '{n} cambios sin subir') + ' · ' : ''}
           {sync.lastSyncAt
             ? t('Última vez: {time}', {
                 time: new Date(sync.lastSyncAt).toLocaleTimeString(LANG === 'en' ? 'en-US' : 'es-AR', { hour: '2-digit', minute: '2-digit' }),

@@ -156,7 +156,7 @@ Then it runs the dataviz validator on every primary + accent pair, in both modes
 
 ## Demo mode
 
-`?demo=1` (or "Probar la demo") switches the app to a **separate IndexedDB database** and disables Supabase entirely. A generator fills it with six weeks of data dated relative to today. Sample data can't mix with real data or sync to an account, and leaving the demo deletes the demo database.
+`?demo=1` (or Settings → "Probar la demo") switches the app to a **separate IndexedDB database** and disables Supabase entirely. A generator fills it with six weeks of data dated relative to today. Sample data can't mix with real data or sync to an account, and leaving the demo deletes the demo database.
 
 ## Testing
 

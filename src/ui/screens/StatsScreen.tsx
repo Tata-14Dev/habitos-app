@@ -26,7 +26,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 /** "▲ 12" / "▼ 5" / "= 0" in percentage points; arrows + text, never color alone. */
 export function Delta({ pts }: { pts: number | null }) {
   if (pts === null) return null
-  const label = pts > 0 ? t('{n} puntos más que los 30 días anteriores', { n: pts }) : pts < 0 ? t('{n} puntos menos que los 30 días anteriores', { n: -pts }) : t('Igual que los 30 días anteriores')
+  const label = pts > 0 ? tn(pts, '1 punto más que los 30 días anteriores', '{n} puntos más que los 30 días anteriores') : pts < 0 ? tn(-pts, '1 punto menos que los 30 días anteriores', '{n} puntos menos que los 30 días anteriores') : t('Igual que los 30 días anteriores')
   return (
     <span className="text-xs text-ink-soft dark:text-neutral-400" title={label} aria-label={label}>
       {pts > 0 ? `▲ ${pts}` : pts < 0 ? `▼ ${-pts}` : '='}
@@ -100,8 +100,8 @@ export function StatsScreen() {
                   <ProgressBar value={c.current.pct} />
                   <span className="mt-1 block text-xs text-ink-soft dark:text-neutral-400">
                     {c.unit === 'weeks'
-                      ? t('{done} de {total} semanas cumplidas', { done: c.current.done, total: c.current.total })
-                      : t('{done} de {total} días', { done: c.current.done, total: c.current.total })}
+                      ? tn(c.current.total, '{done} de 1 semana cumplida', '{done} de {total} semanas cumplidas', { done: c.current.done, total: c.current.total })
+                      : tn(c.current.total, '{done} de 1 día', '{done} de {total} días', { done: c.current.done, total: c.current.total })}
                   </span>
                 </Link>
               </li>
@@ -147,9 +147,9 @@ export function StatsScreen() {
           {moodDiff === null
             ? t('Registrá tu ánimo en Hoy unos días más para comparar (hacen falta 3 de cada tipo).')
             : moodDiff > 0
-              ? t('Los días que cumplís tus hábitos, tu estado mental es {n} puntos más alto.', { n: fmtDecimal(moodDiff) })
+              ? tn(moodDiff, 'Los días que cumplís tus hábitos, tu estado mental es 1 punto más alto.', 'Los días que cumplís tus hábitos, tu estado mental es {n} puntos más alto.', { n: fmtDecimal(moodDiff) })
               : moodDiff < 0
-                ? t('Curioso: los días que cumplís, tu estado mental es {n} puntos más bajo.', { n: fmtDecimal(-moodDiff) })
+                ? tn(-moodDiff, 'Curioso: los días que cumplís, tu estado mental es 1 punto más bajo.', 'Curioso: los días que cumplís, tu estado mental es {n} puntos más bajo.', { n: fmtDecimal(-moodDiff) })
                 : t('Tu estado mental es igual los días que cumplís y los que no.')}
         </p>
       </Card>

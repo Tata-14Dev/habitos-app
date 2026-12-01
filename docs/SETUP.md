@@ -38,7 +38,7 @@ npm run dev                  # http://localhost:5173
 | `npm run build` / `npm run preview` | Build de producción con service worker |
 | `npm run vapid` | Genera las claves para las notificaciones push |
 
-**Cargar el ejemplo:** en Planes → "Cargar ejemplo", o en Ajustes → "🧪 Cargar ejemplo". Crea el plan SOC Level 1 con 34 rooms, días libres, las 8 etapas y el hábito "Estudiar SOC" vinculado.
+**Cargar el ejemplo:** en Ajustes → Datos de ejemplo → "📋 Cargar el plan de ejemplo". Crea el plan SOC Level 1 con 34 rooms, días libres, las 8 etapas y el hábito "Estudiar SOC" vinculado.
 
 ## Sincronización (Supabase): una sola vez
 

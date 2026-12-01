@@ -140,7 +140,12 @@ test('los recuadros dicen cuánto vas atrasado de verdad, no los días que sobra
   await expect(page.getByText('⚠️ Atrasado 5 días (5 horas)')).toBeVisible()
   await expect(page.getByText(/Te sobran|Te pasás/)).toHaveCount(0)
   await card.screenshot({ path: 'test-results/hoy-atraso.png' })
+  // One left to catch up on reads in singular ("1 ítem", not "1 ítems").
+  await expect(page.getByText('Hoy te toca 1 hora', { exact: true })).toBeVisible()
   // Doing one brings the delay down right away.
   await card.getByRole('checkbox').first().click()
   await expect(card).toContainText('⚠️ Atrasado 4 días (4 ítems)')
+  await card.getByRole('link', { name: 'Ver plan' }).click()
+  for (const n of [2, 3, 4]) await page.getByRole('checkbox', { name: `Ítem ${n}`, exact: true }).last().click()
+  await expect(page.getByText('⚠️ Atrasado 1 día (1 ítem)', { exact: true })).toBeVisible()
 })

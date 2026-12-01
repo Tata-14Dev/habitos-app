@@ -12,9 +12,22 @@ test('flujo básico: ejemplo, plan, ítems, hábitos y dictado', async ({ page }
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Tu día', exact: true })).toBeVisible()
 
-  // Cargar ejemplo
+  // Sin datos no hay botones de ejemplo en Hoy, Hábitos ni Planes: están solo en Ajustes
+  const sampleButtons = page.getByRole('button', { name: /ejemplo|demo/i })
+  await expect(page.getByText('Hoy no te toca ningún hábito.')).toBeVisible()
+  await expect(sampleButtons).toHaveCount(0)
+  await page.getByRole('link', { name: /Hábitos/ }).click()
+  await expect(page.getByText('Todavía no cargaste hábitos.')).toBeVisible()
+  await expect(sampleButtons).toHaveCount(0)
   await page.getByRole('link', { name: /Planes/ }).click()
-  await page.getByRole('button', { name: /Cargar ejemplo/ }).click()
+  await expect(page.getByText('Todavía no tenés planes.')).toBeVisible()
+  await expect(sampleButtons).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/planes-vacio.png' })
+  await page.getByRole('link', { name: /Ajustes/ }).click()
+  await page.getByRole('button', { name: /Cargar el plan de ejemplo/ }).click()
+  await expect(page.getByText(/Ejemplo cargado/)).toBeVisible()
+  await page.getByText('Datos de ejemplo', { exact: true }).locator('xpath=ancestor::section[1]').screenshot({ path: 'test-results/ajustes-ejemplos.png' })
+  await page.getByRole('link', { name: /Planes/ }).click()
   await page.getByText('SOC Level 1 · TryHackMe').click()
   await expect(page.getByText(/Pendiente: implementá/)).toHaveCount(0)
   await expect(page.getByText('0/34')).toBeVisible()
@@ -81,7 +94,7 @@ test('flujo básico: ejemplo, plan, ítems, hábitos y dictado', async ({ page }
   await page.getByLabel('¿Cuántos en total?').fill('62')
   await page.getByLabel(/Ya hiciste hasta el/).fill('31')
   await page.getByLabel(/Se llaman/).fill('Room')
-  await expect(page.getByText(/El plan arranca en el 32 y reparte los 31 que faltan/)).toBeVisible()
+  await expect(page.getByText(/El plan arranca en el 32\. Quedan por repartir: 31/)).toBeVisible()
   const end31 = await page.evaluate(() => {
     const d = new Date()
     d.setDate(d.getDate() + 30)

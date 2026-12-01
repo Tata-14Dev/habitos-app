@@ -14,7 +14,6 @@ import { usePlanModel } from '../usePlanModel'
 import { AmountToday } from './AmountPlan'
 import { TodayHabitList, WeeklyGoalList } from './HabitWidgets'
 import { CurrentLine } from './CurrentLine'
-import { DEMO, enterDemo } from '../../data/demoFlag'
 import { fmtFixed } from '../../domain/numberFormat'
 
 // Only loaded when health tracking is on (it pulls the food dictionary and charts).
@@ -57,18 +56,6 @@ export function TodayScreen() {
         <h1 className="text-2xl font-semibold text-brand">{t('Tu día')}</h1>
         <p className="mt-1 text-ink-soft dark:text-neutral-400">{briefingLine(pendingTasks, dueToday.length - ratio.done)}</p>
       </header>
-
-      {!DEMO && habits?.length === 0 && plans?.length === 0 && (
-        <Card className="border-2 border-dashed border-primary/60">
-          <p className="font-medium">{t('¿Primera vez?')}</p>
-          <p className="mt-1 text-sm text-ink-soft dark:text-neutral-400">
-            {t('Mirá la app con seis semanas de datos de ejemplo: hábitos, un curso a mitad de camino, gráficos y salud. No toca tus datos.')}
-          </p>
-          <Button variant="primary" className="mt-3 w-full" onClick={enterDemo}>
-            {t('🧪 Probar la demo')}
-          </Button>
-        </Card>
-      )}
 
       <NewAchievementCard today={today} />
 

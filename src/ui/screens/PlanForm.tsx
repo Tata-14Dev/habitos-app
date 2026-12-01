@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { parseAR, todayISO, type ISODate } from '../../domain/dates'
 import { deadlineMargin, numberedItems, paceForDeadline, parseItemList, suggestedDeadline } from '../../domain/plans'
 import { formatAmount } from '../../domain/progress'
+import { unitFor } from '../../domain/units'
 import type { PlanInput } from '../../data/repo'
 import type { Plan, PlanKind } from '../../data/types'
 import { Button, cx, Field, inputCls, MoreOptions } from '../components'
@@ -249,7 +250,7 @@ export function PlanForm({
             {priorNum > 0 && itemsTotal > 0 && (
               <p className={cx('text-sm', priorValid ? 'text-ink-soft dark:text-neutral-400' : 'text-amber-700 dark:text-amber-400')}>
                 {priorValid
-                  ? t('Del 1 al {n} quedan como hechos antes del plan. El plan arranca en el {next} y reparte los {left} que faltan.', {
+                  ? t('Ya hechos antes del plan: {n}. El plan arranca en el {next}. Quedan por repartir: {left}.', {
                       n: priorNum,
                       next: priorNum + 1,
                       left: itemsTotal - priorNum,
@@ -329,7 +330,7 @@ export function PlanForm({
                 <strong>
                   {!isAmount && recommended < 1
                     ? t('1 cada {n} días', { n: Math.round(1 / recommended) })
-                    : t('{n} {unit} por día', { n: formatAmount(recommended), unit: unitLabel })}
+                    : t('{n} {unit} por día', { n: formatAmount(recommended), unit: unitFor(recommended, unitLabel) })}
                 </strong>
               </span>
               <span className="block text-ink-soft dark:text-neutral-400">
@@ -357,7 +358,7 @@ export function PlanForm({
             <span className="block text-ink-soft dark:text-neutral-400">
               {t('{total} {unit} a {pace} por día, desde {from}', {
                 total: formatAmount(total),
-                unit: unitLabel,
+                unit: unitFor(total, unitLabel),
                 pace: formatAmount(paceNum),
                 from: startDate === todayISO() ? t('hoy') : fmtDate(startDate),
               })}

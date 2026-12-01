@@ -19,10 +19,13 @@ trailer << /Root 1 0 R >>
   )
 }
 
+/**
+ * Today + n days in the BROWSER's time zone (see playwright.config.ts). The test process may be in
+ * another one: CI runs in UTC, where it's already tomorrow from 21:00 in Argentina.
+ */
 const inDays = (n: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return d
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).split('-').map(Number)
+  return new Date(y, m - 1, d + n)
 }
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const ddmm = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`

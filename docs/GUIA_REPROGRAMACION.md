@@ -359,7 +359,7 @@ Pensá cuánto vale `nextAvailableDay(today, config)`: no cambia dentro del loop
 
 ## 7. `computePlanMetrics(items, baseline, projection, config, today)`
 
-**Qué resuelve:** los números del panel: "⚠️ Atrasado 3", "✅ Te sobran 4 días", el ritmo necesario y lo que toca hoy.
+**Qué resuelve:** los números del panel: cuánto deberías llevar, "✅ Te sobran 4 días", el ritmo necesario y lo que toca hoy.
 
 **En qué pensar:**
 - No recalcula fechas: **usa** `baseline` y `projection`, que recibe ya hechos.
@@ -414,7 +414,7 @@ return { total: items.length, done: done.length, /* … */ }
 ## ¿Y ahora qué?
 
 Cuando pasen los 57 tests:
-1. Abrí la app, entrá al plan SOC y marcá 3 rooms hoy. La **fecha de fin estimada se tiene que adelantar** y el panel tiene que decir "Al día (+2)".
+1. Abrí la app, entrá al plan SOC y marcá 3 rooms hoy. La **fecha de fin estimada se tiene que adelantar** y el panel tiene que decir "Adelantado 2 días (2 rooms)" si venías al día (ese texto sale de `src/domain/standing.ts`, que no cuenta lo de hoy como atraso).
 2. Desmarcá una y fijate que se recalcula al instante.
 3. ¿Querés más? Hacé las optimizaciones opcionales (la de `buildBaseline`, por ejemplo) y comprobá que los tests siguen en verde.
 

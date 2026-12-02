@@ -149,3 +149,62 @@ test('los recuadros dicen cuánto vas atrasado de verdad, no los días que sobra
   for (const n of [2, 3, 4]) await page.getByRole('checkbox', { name: `Ítem ${n}`, exact: true }).last().click()
   await expect(page.getByText('⚠️ Atrasado 1 día (1 ítem)', { exact: true })).toBeVisible()
 })
+
+/** A TryHackMe-style path copied as text: modules with their rooms, plus what the site adds around them. */
+const PATH = [
+  'Start Your Cyber Security Journey',
+  'Learn about the careers in cyber security.',
+  '- Offensive Security Intro',
+  '- Defensive Security Intro',
+  'Easy · 10 min',
+  'Linux Fundamentals',
+  '- Linux Fundamentals Part 1',
+  '- Linux Fundamentals Part 2',
+  '- Linux Fundamentals Part 3',
+].join('\n')
+
+test('lista por módulos: plan nuevo desde un archivo y nombres reales para un plan ya empezado', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/?demo=1')
+
+  // New plan from a file: preview grouped by module, then headings with progress per module.
+  await page.getByRole('link', { name: /Planes/ }).first().click()
+  await page.getByRole('button', { name: '+ Nuevo' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill('Cyber Security 101')
+  await page.getByRole('button', { name: 'Pegar la lista' }).click()
+  await page.getByLabel('Archivo con la lista').setInputFiles({ name: 'path.txt', mimeType: 'text/plain', buffer: Buffer.from(PATH) })
+  await expect(page.getByText('Encontré 2 módulos y 5 ítems.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/lista-modulos.png', fullPage: true })
+  await page.getByRole('button', { name: 'Crear plan' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Cyber Security 101' })).toBeVisible()
+  await expect(page.getByText('Start Your Cyber Security Journey', { exact: true })).toBeVisible()
+  await expect(page.getByText('Linux Fundamentals', { exact: true })).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Offensive Security Intro', exact: true }).last().click()
+  const intro = page.getByText('Start Your Cyber Security Journey', { exact: true }).locator('..')
+  await expect(intro).toContainText('1/2')
+  await page.getByText('Ítems', { exact: true }).locator('xpath=ancestor::section[1]').screenshot({ path: 'test-results/items-por-modulo.png' })
+
+  // A plan already under way with numbered rooms gets the real names; what's done stays.
+  await page.getByRole('link', { name: /Planes/ }).first().click()
+  await page.getByRole('button', { name: '+ Nuevo' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill('Path numerado')
+  await page.getByLabel('¿Cuántos en total?').fill('5')
+  await page.getByLabel(/Ya hiciste hasta el/).fill('2')
+  await page.getByLabel(/Se llaman/).fill('Room')
+  await page.getByRole('button', { name: 'Crear plan' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Path numerado' })).toBeVisible()
+  await expect(page.getByText('Vas por:')).toContainText('Room 3')
+  await page.getByRole('button', { name: '📝 Ponerles los nombres reales' }).click()
+  await page.getByLabel('Lista con los nombres reales').fill(PATH)
+  await expect(page.getByText('Room 1 → Offensive Security Intro')).toBeVisible()
+  await expect(page.getByText(/Vas a quedar en:/)).toContainText('Linux Fundamentals Part 1')
+  await page.screenshot({ path: 'test-results/nombres-reales.png', fullPage: true })
+  await page.getByRole('button', { name: 'Renombrar 5 ítems' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Vas por:')).toContainText('Linux Fundamentals Part 1')
+  await expect(page.getByText('2 hechos antes del plan')).toBeVisible()
+  await expect(page.getByText('2/5')).toBeVisible()
+  await expect(page.getByText('Room 3')).toHaveCount(0)
+  expect(errors).toEqual([])
+})

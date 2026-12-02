@@ -7,19 +7,119 @@ export interface ParsedItem {
   section?: string
 }
 
+/** Bullets and numbering at the start of a line: "-", "•", "2.", "3)", "1.2". */
+const BULLET_RE = /^(?:[-–—•*·▪●○◦►✓]|\d{1,3}(?:\.\d{1,3})*[.)]|\d{1,3}(?:\.\d{1,3})+)\s+/u
+/** A heading on its own line: "# Linux", "Linux Fundamentals:", "Módulo 3 – Redes". */
+const MD_HEADING_RE = /^#{1,6}\s+(.+)$/u
+const COLON_HEADING_RE = /^([^:]{1,80}):$/u
+const KEYWORD_HEADING_RE = /^(?:m[óo]dulo|module|unidad|unit|secci[óo]n|section|cap[íi]tulo|chapter|bloque)\b/iu
+/** "Módulo: ítem" on one line (a colon followed by a space; "10:30" isn't one). */
+const INLINE_RE = /^([^:]{1,80}):\s+(.+)$/u
+/** "Módulo<TAB>ítem", "Módulo > ítem", "Módulo | ítem" (spreadsheets and copied tables). */
+const SPLIT_RE = /^(.{1,80}?)(?:\t+|\s+[>|›»]\s+)(.+)$/u
+/** What gets copied from course sites around the names: difficulty, minutes, %, "Completed"… */
+const NOISE_WORD = String.raw`(?:easy|medium|hard|insane|info|free|premium|subscribers?(?:\s+only)?|completed?|in\s+progress|not\s+started|join(?:\s+room)?|start(?:\s+module)?|continue|walkthrough|challenge|f[áa]cil|media|dif[íi]cil|gratis|completad[oa]|\d+(?:[.,]\d+)?\s*(?:%|min|mins|minutes|minutos|h|hr|hrs|hs|hours?|horas?|rooms?|tasks?)?)`
+const NOISE_RE = new RegExp(String.raw`^${NOISE_WORD}(?:[\s·•|,/()\-–]+${NOISE_WORD})*[\s·•|,/()\-–]*$`, 'iu')
+/** A description, not a name: a sentence ending in "." or a long line. */
+const isSentence = (s: string) => /\.$/.test(s) || s.length > 90
+
+interface Line {
+  text: string
+  indent: number
+  bullet: boolean
+}
+
 /**
- * One item per line; optionally "Módulo: ítem". Empty lines and list bullets/numbers are ignored.
- * @example parseItemList('Intro: Room 1\n2. Room 2') → [{ section: 'Intro', title: 'Room 1' }, { title: 'Room 2' }]
+ * Item list for a plan, one item per line, with the module or section of each one when the list
+ * says it. Understands:
+ * - "Módulo: ítem" on each line (also with a tab, " > " or " | " in between);
+ * - a heading line and the items under it: "# Módulo", "Módulo:", "Módulo 3 – Redes", or a line
+ *   followed by indented or bulleted lines (how course pages like TryHackMe copy);
+ * - nothing else: each line is an item without a section.
+ * Bullets and numbering are dropped. So are lines that only say difficulty, minutes or "Completed",
+ * and, under headings, descriptions (sentences ending in ".").
+ * @example parseItemList('Linux Fundamentals\n- Part 1\n- Part 2') → [{ section: 'Linux Fundamentals', title: 'Part 1' }, …]
  */
 export function parseItemList(text: string): ParsedItem[] {
-  return text
+  const lines: Line[] = text
     .split(/\r?\n/)
-    .map((l) => l.trim().replace(/^(?:[-–•*]|\d+[.)])\s+/, ''))
-    .filter(Boolean)
-    .map((line) => {
-      const m = /^([^:]{1,80}):\s+(.+)$/.exec(line)
-      return m ? { section: m[1].trim(), title: m[2].trim() } : { title: line }
+    .map((raw) => {
+      const lead = /^[\t ]*/.exec(raw)![0]
+      const trimmed = raw.trim()
+      const bullet = BULLET_RE.exec(trimmed)
+      return {
+        text: (bullet ? trimmed.slice(bullet[0].length) : trimmed).trim(),
+        indent: lead.replace(/\t/g, '    ').length,
+        bullet: !!bullet,
+      }
     })
+    .filter((l) => l.text && !NOISE_RE.test(l.text))
+
+  const isKeywordLine = (l: Line | undefined) => !!l && !l.bullet && KEYWORD_HEADING_RE.test(l.text) && !isSentence(l.text)
+  const heading = (l: Line, i: number): string | null => {
+    if (l.bullet) return null
+    const md = MD_HEADING_RE.exec(l.text)
+    if (md) return md[1].trim()
+    const colon = COLON_HEADING_RE.exec(l.text)
+    if (colon) return colon[1].trim()
+    // "Módulo 3 – Redes" / "Module 2: Web" are headings only with a plain name right under them:
+    // "Unidad 1 – A" lines in a row, or "Unidad 1: tema" lines, are the items themselves.
+    if (!isKeywordLine(l)) return null
+    const next = lines[i + 1]
+    const plainName = !!next && !isKeywordLine(next) && !INLINE_RE.test(next.text) && !SPLIT_RE.test(next.text)
+    return plainName ? l.text.replace(/\s*:\s+/, ' – ') : null
+  }
+  // The next line that isn't a description.
+  const nextName = (i: number) => lines.slice(i + 1).find((l) => !isSentence(l.text))
+  const isParent = (l: Line, i: number) => {
+    const next = nextName(i)
+    return !l.bullet && !!next && (next.bullet || next.indent > l.indent)
+  }
+  // Nested lists: lines with bullets or indented lines under them. One stray indented line (a
+  // sloppy paste) isn't enough: it takes two parents, or one with at least two children.
+  const parents = lines.flatMap((l, i) => (!isSentence(l.text) && isParent(l, i) ? [i] : []))
+  const children = (i: number) => {
+    let n = 0
+    for (const l of lines.slice(i + 1)) {
+      if (isSentence(l.text) && !l.bullet) continue
+      if (!(l.bullet || l.indent > lines[i].indent)) break
+      n++
+    }
+    return n
+  }
+  const nested = parents.length >= 2 || (parents.length === 1 && children(parents[0]) >= 2)
+  const structured = nested || lines.some((l, i) => heading(l, i) !== null)
+
+  const out: ParsedItem[] = []
+  let section: string | undefined
+  lines.forEach((l, i) => {
+    const h = heading(l, i)
+    if (h !== null) {
+      section = h
+      return
+    }
+    // Under headings, a sentence without a bullet is the module's description.
+    if (structured && !l.bullet && isSentence(l.text)) return
+    if (nested && !isSentence(l.text) && isParent(l, i)) {
+      section = l.text
+      return
+    }
+    const split = SPLIT_RE.exec(l.text) ?? INLINE_RE.exec(l.text)
+    if (split) out.push({ section: split[1].trim(), title: split[2].trim() })
+    else out.push(section ? { section, title: l.text } : { title: l.text })
+  })
+  return out
+}
+
+/** Consecutive items of the same section, for showing a list grouped by module. */
+export function groupBySection<T extends { section?: string }>(items: readonly T[]): { section?: string; items: T[] }[] {
+  const groups: { section?: string; items: T[] }[] = []
+  for (const it of items) {
+    const last = groups.at(-1)
+    if (last && last.section === it.section) last.items.push(it)
+    else groups.push({ section: it.section, items: [it] })
+  }
+  return groups
 }
 
 export interface PlanLike {
@@ -131,4 +231,31 @@ export function paceForDeadline(total: number, config: ScheduleConfig, kind: 'it
 export function deadlineMargin(end: ISODate, deadline: ISODate, config: Omit<ScheduleConfig, 'deadline'>): number {
   const cfg = { ...config, deadline }
   return end <= deadline ? countAvailableDays(addDays(end, 1), deadline, cfg) : -countAvailableDays(addDays(deadline, 1), end, cfg)
+}
+
+export interface RenamePlan {
+  /** Existing items that get a new name or section, in plan order. */
+  renamed: { id: string; from: string; title: string; section?: string }[]
+  /** Names left over when the list is longer than the plan: added at the end. */
+  added: ParsedItem[]
+  /** Plan items beyond the end of the list: they keep their names. */
+  kept: number
+}
+
+/**
+ * Gives a plan's items the names of a list, by position: item 1 takes line 1, and so on. Only the
+ * name and section change, so what's done (and when), what was done before the plan and every
+ * date stay as they were. `items` must be in plan order.
+ * @example renameByPosition([{ id: 'a', title: 'Room 1' }], [{ section: 'Linux', title: 'Linux Part 1' }])
+ * // → { renamed: [{ id: 'a', from: 'Room 1', title: 'Linux Part 1', section: 'Linux' }], added: [], kept: 0 }
+ */
+export function renameByPosition(
+  items: readonly { id: string; title: string; section?: string }[],
+  names: readonly ParsedItem[],
+): RenamePlan {
+  const renamed = items
+    .slice(0, names.length)
+    .map((it, i) => ({ id: it.id, from: it.title, title: names[i].title, section: names[i].section }))
+    .filter((r, i) => r.title !== items[i].title || r.section !== items[i].section)
+  return { renamed, added: names.slice(items.length), kept: Math.max(0, items.length - names.length) }
 }

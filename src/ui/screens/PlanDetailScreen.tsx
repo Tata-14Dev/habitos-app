@@ -354,13 +354,15 @@ function RenameItems({ plan, items, onDone }: { plan: Plan; items: PlanItem[]; o
   const [text, setText] = useState('')
   const names = parseItemList(text)
   const r = renameByPosition(items, names)
-  const cur = items.findIndex((i) => !i.done)
-  const curName = cur >= 0 && cur < names.length ? names[cur] : undefined
+  // Where you'd be: the first pending item, with its new name if it gets one.
+  const curItem = items.find((i) => !i.done)
+  const curNew = curItem && r.renamed.find((x) => x.id === curItem.id)
+  const curName = curNew ?? (curItem && { title: curItem.title, section: curItem.section })
   const sample = r.renamed.slice(0, 3)
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-soft dark:text-neutral-400">
-        {t('Cargá la lista del curso en orden (por ejemplo, los módulos y rooms de TryHackMe). El ítem 1 toma el primer nombre, el 2 el segundo, y así. Lo que ya hiciste y las fechas no cambian.')}
+        {t('Cargá la lista del curso (por ejemplo, los módulos y rooms de TryHackMe). Si la lista está numerada y tus ítems también ("Room 34"), se emparejan por número; si no, por orden. Lo que ya hiciste y las fechas no cambian.')}
       </p>
       <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
       <textarea
@@ -373,6 +375,9 @@ function RenameItems({ plan, items, onDone }: { plan: Plan; items: PlanItem[]; o
       <ListPreview text={text} />
       {names.length > 0 && (
         <div className="space-y-1 rounded-xl bg-primary/15 p-3 text-sm dark:bg-primary/10" aria-live="polite">
+          <p className="text-ink-soft dark:text-neutral-400">
+            {r.by === 'number' ? t('Por número: cada ítem toma el de su mismo número en la lista.') : t('Por orden: el ítem 1 toma el primer nombre, el 2 el segundo, y así.')}
+          </p>
           {sample.map((x) => (
             <p key={x.id}>
               {x.from} → <strong>{x.title}</strong>
@@ -386,10 +391,16 @@ function RenameItems({ plan, items, onDone }: { plan: Plan; items: PlanItem[]; o
               {curName.section && ` (${curName.section})`}
             </p>
           )}
-          {r.added.length > 0 && <p>{tn(r.added.length, 'La lista tiene 1 nombre más que el plan: se agrega al final.', 'La lista tiene {n} nombres más que el plan: se agregan al final.')}</p>}
+          {r.added.length > 0 && (
+            <p>
+              {tn(r.added.length, 'Se agrega al final 1 que tu plan no tiene: {names}.', 'Se agregan al final {n} que tu plan no tiene: {names}.', {
+                names: r.added.slice(0, 3).map((x) => x.title).join(', ') + (r.added.length > 3 ? '…' : ''),
+              })}
+            </p>
+          )}
           {r.kept > 0 && (
             <p className="text-amber-700 dark:text-amber-400">
-              {tn(r.kept, '⚠️ El plan tiene 1 ítem más que la lista: el último queda con su nombre.', '⚠️ El plan tiene {n} ítems más que la lista: los últimos quedan con su nombre.')}
+              {tn(r.kept, '⚠️ 1 ítem de tu plan no está en la lista: queda con su nombre.', '⚠️ {n} ítems de tu plan no están en la lista: quedan con su nombre.')}
             </p>
           )}
         </div>

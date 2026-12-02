@@ -679,8 +679,6 @@ export const EN: Record<string, string> = {
   '{n} módulos': '{n} modules',
   '📝 Ponerles los nombres reales': '📝 Give them their real names',
   'Nombres reales de los ítems': 'Real names of the items',
-  'Cargá la lista del curso en orden (por ejemplo, los módulos y rooms de TryHackMe). El ítem 1 toma el primer nombre, el 2 el segundo, y así. Lo que ya hiciste y las fechas no cambian.':
-    'Load the course list in order (for example, the TryHackMe modules and rooms). Item 1 takes the first name, item 2 the second, and so on. What you did and the dates stay the same.',
   '📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)': '📄 Load from a file (PDF, Word, Excel, CSV or text)',
   '⚠️ Es un formato viejo de Office (.xls o .doc). Abrilo y guardalo como .xlsx, .docx o CSV, o copiá y pegá el contenido.':
     '⚠️ That is an old Office format (.xls or .doc). Open it and save it as .xlsx, .docx or CSV, or copy and paste the content.',
@@ -692,10 +690,14 @@ export const EN: Record<string, string> = {
   'Lista de ítems': 'Item list',
   'y 1 más': 'and 1 more',
   'y {n} más': 'and {n} more',
-  'La lista tiene 1 nombre más que el plan: se agrega al final.': 'The list has 1 name more than the plan: it is added at the end.',
-  'La lista tiene {n} nombres más que el plan: se agregan al final.': 'The list has {n} names more than the plan: they are added at the end.',
-  '⚠️ El plan tiene 1 ítem más que la lista: el último queda con su nombre.': '⚠️ The plan has 1 item more than the list: the last one keeps its name.',
-  '⚠️ El plan tiene {n} ítems más que la lista: los últimos quedan con su nombre.': '⚠️ The plan has {n} items more than the list: the last ones keep their names.',
   'Renombrar 1 ítem': 'Rename 1 item',
+  'Cargá la lista del curso (por ejemplo, los módulos y rooms de TryHackMe). Si la lista está numerada y tus ítems también ("Room 34"), se emparejan por número; si no, por orden. Lo que ya hiciste y las fechas no cambian.':
+    'Load the course list (for example, the TryHackMe modules and rooms). If the list is numbered and so are your items ("Room 34"), they are matched by number; otherwise, by order. What you did and the dates stay the same.',
+  'Por número: cada ítem toma el de su mismo número en la lista.': 'By number: each item takes the one with its number in the list.',
+  'Por orden: el ítem 1 toma el primer nombre, el 2 el segundo, y así.': 'By order: item 1 takes the first name, item 2 the second, and so on.',
+  'Se agrega al final 1 que tu plan no tiene: {names}.': '1 your plan doesn’t have is added at the end: {names}.',
+  'Se agregan al final {n} que tu plan no tiene: {names}.': '{n} your plan doesn’t have are added at the end: {names}.',
+  '⚠️ 1 ítem de tu plan no está en la lista: queda con su nombre.': '⚠️ 1 item of your plan isn’t in the list: it keeps its name.',
+  '⚠️ {n} ítems de tu plan no están en la lista: quedan con su nombre.': '⚠️ {n} items of your plan aren’t in the list: they keep their names.',
   'Renombrar {n} ítems': 'Rename {n} items',
 }

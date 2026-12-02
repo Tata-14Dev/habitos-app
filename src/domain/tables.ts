@@ -52,19 +52,42 @@ export function tableToItems(table: readonly (readonly string[])[]): ParsedItem[
   }
   if (itemCol < 0) return []
 
+  // The item's own number ("room_num", "N°", or a column of unique whole numbers), not the module's.
+  const isInt = (v: string) => /^\d{1,3}$/.test(v)
+  const numCol = (() => {
+    if (hm >= 0 || hi >= 0) {
+      const isNumHeader = (h: string) => /(?:^|[_\s])(?:num|numero|number|nro)$|^(?:#|n°|nº|n|nro|numero|number)$/.test(h)
+      const isModule = (h: string) => [...MODULE_HEADERS].some((m) => h.includes(m))
+      const own = head.findIndex((h) => isNumHeader(h) && [...ITEM_HEADERS].some((w) => h.includes(w)))
+      return own >= 0 ? own : head.findIndex((h) => isNumHeader(h) && !isModule(h))
+    }
+    const cols = Math.max(...rows.map((r) => r.length))
+    return [...Array(cols).keys()].find((c) => {
+      const vals = rows.map((r) => r[c] ?? '').filter(Boolean)
+      return vals.length === rows.length && vals.every(isInt) && new Set(vals).size === vals.length
+    }) ?? -1
+  })()
+
   const out: ParsedItem[] = []
   let section: string | undefined
   for (const r of rows) {
     if (moduleCol >= 0 && r[moduleCol]) section = r[moduleCol]
     const title = r[itemCol]
     if (!title || NOT_A_NAME.test(title)) continue
-    out.push(section ? { section, title } : { title })
+    const n = numCol >= 0 && isInt(r[numCol] ?? '') ? Number(r[numCol]) : undefined
+    out.push({ ...(section ? { section } : {}), title, ...(n !== undefined ? { number: n } : {}) })
   }
   return out
 }
 
-/** "Linux > Part 1" lines (what the item list reads), one per item. */
-export const itemsToText = (items: readonly ParsedItem[]) => items.map((i) => (i.section ? `${i.section} > ${i.title}` : i.title)).join('\n')
+/** "Linux > 4. Part 1" lines (what the item list reads back), one per item. */
+export const itemsToText = (items: readonly ParsedItem[]) =>
+  items
+    .map((i) => {
+      const title = i.number !== undefined ? `${i.number}. ${i.title}` : i.title
+      return i.section ? `${i.section} > ${title}` : title
+    })
+    .join('\n')
 
 /**
  * CSV / TSV, with the separator guessed (";" from a Spanish Excel, "," or tab) and quoted cells

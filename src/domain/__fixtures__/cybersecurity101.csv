@@ -1,0 +1,59 @@
+modulo_num,modulo,room_num,room,tipo,estado
+1,Start Your Cyber Security Journey,1,Offensive Security Intro,oficial,pendiente
+1,Start Your Cyber Security Journey,2,Defensive Security Intro,oficial,pendiente
+1,Start Your Cyber Security Journey,3,Search Skills,oficial,pendiente
+2,Linux Fundamentals,4,Linux Fundamentals Part 1,oficial,pendiente
+2,Linux Fundamentals,5,Linux Fundamentals Part 2,oficial,pendiente
+2,Linux Fundamentals,6,Linux Fundamentals Part 3,oficial,pendiente
+3,Windows and AD Fundamentals,7,Windows Fundamentals 1,oficial,pendiente
+3,Windows and AD Fundamentals,8,Windows Fundamentals 2,oficial,pendiente
+3,Windows and AD Fundamentals,9,Windows Fundamentals 3,oficial,pendiente
+3,Windows and AD Fundamentals,10,Active Directory Basics,oficial,pendiente
+4,Command Line,11,Windows Command Line,oficial,pendiente
+4,Command Line,12,Windows PowerShell,oficial,pendiente
+4,Command Line,13,Linux Shells,oficial,pendiente
+5,Networking,14,Networking Concepts,oficial,pendiente
+5,Networking,15,Networking Essentials,oficial,pendiente
+5,Networking,16,Networking Core Protocols,oficial,pendiente
+5,Networking,17,Networking Secure Protocols,oficial,pendiente
+5,Networking,18,Wireshark: The Basics,oficial,pendiente
+5,Networking,19,Tcpdump: The Basics,oficial,pendiente
+5,Networking,20,Nmap: The Basics,oficial,pendiente
+6,Cryptography,21,Cryptography Basics,oficial,pendiente
+6,Cryptography,22,Public Key Cryptography Basics,oficial,pendiente
+6,Cryptography,23,Hashing Basics,oficial,pendiente
+6,Cryptography,24,John the Ripper: The Basics,oficial,pendiente
+7,Exploitation Basics,25,Moniker Link (CVE-2024-21413),oficial,pendiente
+7,Exploitation Basics,26,Metasploit: Introduction,oficial,pendiente
+7,Exploitation Basics,27,Metasploit: Exploitation,oficial,pendiente
+7,Exploitation Basics,28,Metasploit: Meterpreter,oficial,pendiente
+7,Exploitation Basics,29,Blue,oficial,pendiente
+8,Web Hacking,30,Web Application Basics,oficial,pendiente
+8,Web Hacking,31,JavaScript Essentials,oficial,pendiente
+8,Web Hacking,32,SQL Fundamentals,oficial,pendiente
+8,Web Hacking,33,Burp Suite: The Basics,oficial,pendiente
+8,Web Hacking,57,Napping,practica_extra,pendiente
+8,Web Hacking,58,NahamStore,practica_extra,pendiente
+9,Offensive Security Tooling,34,Hydra,oficial,pendiente
+9,Offensive Security Tooling,35,Gobuster: The Basics,oficial,pendiente
+9,Offensive Security Tooling,36,Shells Overview,oficial,pendiente
+9,Offensive Security Tooling,37,SQLMap: The Basics,oficial,pendiente
+10,Defensive Security,38,Defensive Security Intro,oficial,pendiente
+10,Defensive Security,39,SOC Fundamentals,oficial,pendiente
+10,Defensive Security,40,Digital Forensics Fundamentals,oficial,pendiente
+10,Defensive Security,41,Incident Response Fundamentals,oficial,pendiente
+10,Defensive Security,42,Logs Fundamentals,oficial,pendiente
+11,Security Solutions,43,Introduction to SIEM,oficial,pendiente
+11,Security Solutions,44,Firewall Fundamentals,oficial,pendiente
+11,Security Solutions,45,IDS Fundamentals,oficial,pendiente
+11,Security Solutions,46,Vulnerability Scanner Overview,oficial,pendiente
+12,Defensive Security Tooling,47,CyberChef: The Basics,oficial,pendiente
+12,Defensive Security Tooling,48,CAPA: The Basics,oficial,pendiente
+12,Defensive Security Tooling,49,REMnux: Getting Started,oficial,pendiente
+12,Defensive Security Tooling,50,FlareVM: Arsenal of Tools,oficial,pendiente
+13,Build Your Cyber Security Career,51,Security Principles,oficial,pendiente
+13,Build Your Cyber Security Career,52,Careers in Cyber,oficial,pendiente
+13,Build Your Cyber Security Career,53,Training Impact on Teams,oficial,pendiente
+14,OWASP Top 10 (2025),54,OWASP Top 10 2025: IAAA Failures,oficial,pendiente
+14,OWASP Top 10 (2025),55,OWASP Top 10 2025: Application Design Flaws,oficial,pendiente
+14,OWASP Top 10 (2025),56,OWASP Top 10 2025: Insecure Data Handling,oficial,pendiente

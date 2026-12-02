@@ -10,8 +10,8 @@ describe('parseItemList', () => {
       { section: 'SIEM', title: 'Splunk Basics' },
     ])
   })
-  it('ignora viñetas y numeración', () => {
-    expect(parseItemList('- A\n2. B\n3) C\n• D')).toEqual([{ title: 'A' }, { title: 'B' }, { title: 'C' }, { title: 'D' }])
+  it('saca viñetas y numeración, y guarda el número de la lista', () => {
+    expect(parseItemList('- A\n2. B\n3) C\n• D')).toEqual([{ title: 'A' }, { title: 'B', number: 2 }, { title: 'C', number: 3 }, { title: 'D' }])
   })
   it('un "dos puntos" sin espacio no es sección (ej. horas)', () => {
     expect(parseItemList('Clase 10:30')).toEqual([{ title: 'Clase 10:30' }])
@@ -230,12 +230,35 @@ describe('renameByPosition', () => {
   ]
   it('item N takes line N; unchanged ones are left out', () => {
     const r = renameByPosition(items, [{ section: 'Intro', title: 'Offensive Security Intro' }, { title: 'Room 2' }, { section: 'Linux', title: 'Room 3' }])
-    expect(r).toEqual({ renamed: [{ id: 'a', from: 'Room 1', title: 'Offensive Security Intro', section: 'Intro' }], added: [], kept: 0 })
+    expect(r).toEqual({ by: 'position', renamed: [{ id: 'a', from: 'Room 1', title: 'Offensive Security Intro', section: 'Intro' }], added: [], kept: 0 })
   })
   it('a longer list adds the rest; a shorter one keeps the last names', () => {
     expect(renameByPosition(items.slice(0, 1), [{ title: 'A' }, { title: 'B' }]).added).toEqual([{ title: 'B' }])
     const short = renameByPosition(items, [{ title: 'A' }])
     expect(short.kept).toBe(2)
     expect(short.renamed.map((r) => r.id)).toEqual(['a'])
+  })
+})
+
+describe('renameByPosition: by number', () => {
+  // Like Cyber Security 101: rooms 57 and 58 are listed inside module 8, right after 33.
+  const list = parseItemList(['Módulo 8 — Web Hacking', '  33. Burp Suite: The Basics', '  57. Napping  [práctica extra]', 'Módulo 9 — Offensive Security Tooling', '  34. Hydra'].join('\n'))
+  const rooms = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => ({ id: `r${from + i}`, title: `Room ${from + i}` }))
+
+  it('"Room 34" takes "34. Hydra", not the 34th line', () => {
+    const r = renameByPosition(rooms(33, 34), list)
+    expect(r.by).toBe('number')
+    expect(r.renamed.map((x) => [x.from, x.title, x.section])).toEqual([
+      ['Room 33', 'Burp Suite: The Basics', 'Módulo 8 — Web Hacking'],
+      ['Room 34', 'Hydra', 'Módulo 9 — Offensive Security Tooling'],
+    ])
+    // 57 has no "Room 57" in this plan: it's added at the end.
+    expect(r.added.map((x) => x.title)).toEqual(['Napping [práctica extra]'])
+    expect(r.kept).toBe(0)
+  })
+
+  it('items without numbers, or a list without numbers: by position', () => {
+    expect(renameByPosition([{ id: 'a', title: 'Intro' }, { id: 'b', title: 'Otro' }], list).by).toBe('position')
+    expect(renameByPosition(rooms(1, 2), [{ title: 'A' }, { title: 'B' }]).by).toBe('position')
   })
 })

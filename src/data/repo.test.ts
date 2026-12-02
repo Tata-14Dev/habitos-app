@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addTasksFromText, carryOverTasks, pauseHabit, resumeHabit, saveHabit } from './repo'
+import { addItems, addTasksFromText, carryOverTasks, createPlan, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, setItemDone } from './repo'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -45,5 +45,44 @@ describe('pause / resume', () => {
     expect((await db.habits.get(h.id))!.pauses).toEqual([{ from: '2026-11-20' }])
     await resumeHabit(h.id, today)
     expect((await db.habits.get(h.id))!.pauses).toEqual([{ from: '2026-11-20', to: '2026-11-26' }])
+  })
+})
+
+describe("real names for a plan's items", () => {
+  it('renames by position and keeps what was done, when and the schedule', async () => {
+    const plan = await createPlan({
+      name: 'Cyber Security 101', kind: 'items', unit: 'rooms', startDate: '2026-11-16', deadline: '2026-12-20',
+      pace: 1, restWeekdays: [], blockedDates: [], withHabit: false,
+    })
+    await addItems(plan.id, ['Room 1', 'Room 2', 'Room 3', 'Room 4'].join('\n'), 2)
+    const before = (await db.planItems.toArray()).sort((a, b) => a.order - b.order)
+    await setItemDone(before[2].id, true, '2026-11-17')
+    const baseline = (await db.plans.get(plan.id))!.baseline
+
+    const r = await renameItemsFromList(
+      plan.id,
+      [
+        'Start Your Journey',
+        '- Offensive Security Intro',
+        '- Defensive Security Intro',
+        'Linux Fundamentals',
+        '- Linux Part 1',
+        '- Linux Part 2',
+        '- Linux Part 3',
+      ].join('\n'),
+    )
+    expect(r).toEqual({ renamed: 4, added: 1 })
+    const after = (await db.planItems.toArray()).sort((a, b) => a.order - b.order)
+    expect(after.map((i) => [i.section, i.title, i.done, !!i.prior, i.doneDate])).toEqual([
+      ['Start Your Journey', 'Offensive Security Intro', true, true, undefined],
+      ['Start Your Journey', 'Defensive Security Intro', true, true, undefined],
+      ['Linux Fundamentals', 'Linux Part 1', true, false, '2026-11-17'],
+      ['Linux Fundamentals', 'Linux Part 2', false, false, undefined],
+      ['Linux Fundamentals', 'Linux Part 3', false, false, undefined],
+    ])
+    expect(after.slice(0, 4).map((i) => i.id)).toEqual(before.map((i) => i.id))
+    const newBaseline = (await db.plans.get(plan.id))!.baseline
+    for (const [id, date] of Object.entries(baseline)) expect(newBaseline[id]).toBe(date)
+    expect(newBaseline[after[4].id]).toBeDefined()
   })
 })

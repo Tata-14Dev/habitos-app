@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { zipMany } from '../src/test/zip'
 
 /** A one-page PDF with one text line per entry (pdf.js rebuilds the missing xref table). */
 function pdf(lines: string[]): Buffer {
@@ -206,5 +207,75 @@ test('lista por módulos: plan nuevo desde un archivo y nombres reales para un p
   await expect(page.getByText('2 hechos antes del plan')).toBeVisible()
   await expect(page.getByText('2/5')).toBeVisible()
   await expect(page.getByText('Room 3')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+/** A one-page PDF with text at given positions (a table: same y, different x). */
+function pdfAt(pieces: [x: number, y: number, text: string][]): Buffer {
+  const stream = pieces.map(([x, y, s]) => `BT /F1 11 Tf ${x} ${y} Td (${s.replace(/[\\()]/g, (c) => '\\' + c)}) Tj ET`).join('\n')
+  return Buffer.from(
+    `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length ${stream.length} >> stream
+${stream}
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj
+trailer << /Root 1 0 R >>
+%%EOF`,
+    'latin1',
+  )
+}
+
+test('la lista se carga pegada o desde Excel, CSV, Word o PDF (con tablas)', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/?demo=1')
+  await page.getByRole('link', { name: /Planes/ }).first().click()
+  await page.getByRole('button', { name: '+ Nuevo' }).click()
+  await page.getByRole('button', { name: 'Pegar la lista' }).click()
+  const file = page.getByLabel('Archivo con la lista')
+  const list = page.getByRole('textbox', { name: /Uno por línea/ })
+  const found = page.getByText(/^Encontré /)
+
+  // Excel (.xlsx): header, a merged module cell, a minutes column.
+  const sheet = `<worksheet><sheetData>
+<row r="1"><c r="A1" t="inlineStr"><is><t>Módulo</t></is></c><c r="B1" t="inlineStr"><is><t>Room</t></is></c><c r="C1" t="inlineStr"><is><t>Minutos</t></is></c></row>
+<row r="2"><c r="A2" t="inlineStr"><is><t>Linux Fundamentals</t></is></c><c r="B2" t="inlineStr"><is><t>Linux Part 1</t></is></c><c r="C2"><v>45</v></c></row>
+<row r="3"><c r="B3" t="inlineStr"><is><t>Linux Part 2</t></is></c><c r="C3"><v>30</v></c></row>
+<row r="4"><c r="A4" t="inlineStr"><is><t>Networking</t></is></c><c r="B4" t="inlineStr"><is><t>DNS in Detail</t></is></c><c r="C4"><v>20</v></c></row>
+</sheetData></worksheet>`
+  await file.setInputFiles({ name: 'path.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(zipMany({ 'xl/worksheets/sheet1.xml': sheet })) })
+  await expect(found).toHaveText('Encontré 2 módulos y 3 ítems.')
+  await expect(list).toHaveValue('Linux Fundamentals > Linux Part 1\nLinux Fundamentals > Linux Part 2\nNetworking > DNS in Detail')
+
+  // CSV from a Spanish Excel (";").
+  await file.setInputFiles({ name: 'path.csv', mimeType: 'text/csv', buffer: Buffer.from('Módulo;Room\r\nWeb;Burp Suite Basics\r\nWeb;OWASP Top 10\r\n') })
+  await expect(found).toHaveText('Encontré 1 módulo y 2 ítems.')
+
+  // Word with a table.
+  const cell = (s: string) => `<w:tc><w:p><w:r><w:t>${s}</w:t></w:r></w:p></w:tc>`
+  const doc = `<w:document><w:body><w:tbl><w:tr>${cell('Módulo')}${cell('Room')}</w:tr><w:tr>${cell('Crypto')}${cell('Hashing Basics')}</w:tr><w:tr>${cell('')}${cell('John the Ripper')}</w:tr></w:tbl></w:body></w:document>`
+  await file.setInputFiles({ name: 'path.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from(zipMany({ 'word/document.xml': doc })) })
+  await expect(list).toHaveValue('Crypto > Hashing Basics\nCrypto > John the Ripper')
+
+  // PDF with a title and a table (columns by position).
+  const rows: [number, number, string][] = [[50, 750, 'Cyber Security 101']]
+  ;[['Módulo', 'Room', 'Dificultad'], ['Linux Fundamentals', 'Linux Part 1', 'Easy'], ['Linux Fundamentals', 'Linux Part 2', 'Easy']].forEach((r, i) =>
+    r.forEach((c, j) => rows.push([50 + j * 180, 700 - i * 20, c])),
+  )
+  await file.setInputFiles({ name: 'path.pdf', mimeType: 'application/pdf', buffer: pdfAt(rows) })
+  await expect(found).toHaveText('Encontré 1 módulo y 3 ítems.')
+  await expect(page.getByText('Linux Part 1 · Linux Part 2')).toBeVisible()
+
+  // An old Office file gets a clear message.
+  await file.setInputFiles({ name: 'viejo.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('x') })
+  await expect(page.getByText(/formato viejo de Office/)).toBeVisible()
+
+  // Cells pasted from Excel / Google Sheets (tabs).
+  await list.fill(['Módulo\tRoom\tDificultad', 'Linux\tPart 1\tEasy', '\tPart 2\tEasy'].join('\n'))
+  await expect(found).toHaveText('Encontré 1 módulo y 2 ítems.')
+  await page.screenshot({ path: 'test-results/lista-pegada-excel.png', fullPage: true })
   expect(errors).toEqual([])
 })

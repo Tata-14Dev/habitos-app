@@ -4,7 +4,7 @@
  */
 import { todayISO, type ISODate } from '../domain/dates'
 import { safeCall } from '../domain/errors'
-import { parseItemList, toScheduleConfig, toScheduleItems } from '../domain/plans'
+import { parseItemList, renameByPosition, toScheduleConfig, toScheduleItems } from '../domain/plans'
 import { buildBaseline, projectSchedule } from '../domain/schedule'
 import { parseDictation, tasksToCarry } from '../domain/tasks'
 import { addDays } from '../domain/dates'
@@ -178,6 +178,29 @@ export async function addItems(planId: string, text: string, priorCount = 0): Pr
   )
   await ensureBaseline(planId)
   return parsed.length
+}
+
+/**
+ * "Ponerles los nombres reales": item N of the plan takes line N of the list (title and module).
+ * Done marks, dates and the schedule stay; extra lines are added at the end.
+ */
+export async function renameItemsFromList(planId: string, text: string): Promise<{ renamed: number; added: number }> {
+  const items = await planItems(planId)
+  const r = renameByPosition(items, parseItemList(text))
+  const byId = new Map(items.map((i) => [i.id, i]))
+  await store.putMany(
+    'planItems',
+    r.renamed.map((x) => ({ ...byId.get(x.id)!, title: x.title, section: x.section })),
+  )
+  if (r.added.length) {
+    const start = items.length ? items[items.length - 1].order + 1 : 0
+    await store.putMany(
+      'planItems',
+      r.added.map((p, i) => ({ id: newId(), planId, title: p.title, section: p.section, order: start + i, done: false })),
+    )
+    await ensureBaseline(planId)
+  }
+  return { renamed: r.renamed.length, added: r.added.length }
 }
 
 export async function updateItem(id: string, changes: Partial<PlanItem>) {

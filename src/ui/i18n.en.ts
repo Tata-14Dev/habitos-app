@@ -654,11 +654,9 @@ export const EN: Record<string, string> = {
   'Leyendo {name}…': 'Reading {name}…',
   '⚠️ El archivo no tiene texto (parece escaneado). Si es una foto, en el celular podés copiar el texto de la imagen y pegarlo acá.':
     '⚠️ The file has no text (it looks scanned). If it’s a photo, your phone can copy the text from the image so you can paste it here.',
-  '⚠️ No puedo leer ese tipo de archivo. Usá PDF, Word (.docx) o texto, o pegá el contenido.':
-    '⚠️ I can’t read that kind of file. Use PDF, Word (.docx) or text, or paste the content.',
   '⚠️ No pude leer el archivo. Probá pegando el texto.': '⚠️ I couldn’t read the file. Try pasting the text.',
   'Archivo del programa': 'Syllabus file',
-  '📄 Subir el programa (PDF, Word o texto)': '📄 Upload the syllabus (PDF, Word or text)',
+  '📄 Subir el programa (PDF, Word, Excel, CSV o texto)': '📄 Upload the syllabus (PDF, Word, Excel, CSV or text)',
   'O pegá el texto del programa': 'Or paste the syllabus text',
   'No encontré unidades ni temas. Probá pegando solo la parte de contenidos, o usá «Pegar la lista».':
     'I found no units or topics. Try pasting only the contents part, or use “Paste the list”.',
@@ -683,7 +681,10 @@ export const EN: Record<string, string> = {
   'Nombres reales de los ítems': 'Real names of the items',
   'Cargá la lista del curso en orden (por ejemplo, los módulos y rooms de TryHackMe). El ítem 1 toma el primer nombre, el 2 el segundo, y así. Lo que ya hiciste y las fechas no cambian.':
     'Load the course list in order (for example, the TryHackMe modules and rooms). Item 1 takes the first name, item 2 the second, and so on. What you did and the dates stay the same.',
-  '📄 Cargar desde un archivo (PDF, Word o texto)': '📄 Load from a file (PDF, Word or text)',
+  '📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)': '📄 Load from a file (PDF, Word, Excel, CSV or text)',
+  '⚠️ Es un formato viejo de Office (.xls o .doc). Abrilo y guardalo como .xlsx, .docx o CSV, o copiá y pegá el contenido.':
+    '⚠️ That is an old Office format (.xls or .doc). Open it and save it as .xlsx, .docx or CSV, or copy and paste the content.',
+  '⚠️ No puedo leer ese tipo de archivo. Usá PDF, Word, Excel, CSV o texto, o pegá el contenido.': '⚠️ I can’t read that kind of file. Use PDF, Word, Excel, CSV or text, or paste the content.',
   'Archivo con la lista': 'File with the list',
   'Lista con los nombres reales': 'List with the real names',
   '📍 Vas a quedar en:': '📍 You will be on:',

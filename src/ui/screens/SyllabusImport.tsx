@@ -43,7 +43,7 @@ export function SyllabusImport({
 
   return (
     <div className="space-y-3">
-      <FileTextButton label={t('📄 Subir el programa (PDF, Word o texto)')} ariaLabel={t('Archivo del programa')} onText={(s) => update(s)} />
+      <FileTextButton label={t('📄 Subir el programa (PDF, Word, Excel, CSV o texto)')} ariaLabel={t('Archivo del programa')} onText={(s) => update(s)} />
       <Field label={t('O pegá el texto del programa')}>
         <textarea
           className={cx(inputCls, 'min-h-32 text-sm')}

@@ -235,7 +235,7 @@ export function PlanForm({
               </div>
             ) : (
               <div className="space-y-3">
-                <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setItemsText} />
+                <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)')} ariaLabel={t('Archivo con la lista')} onText={setItemsText} />
                 <Field label={t('Uno por línea; el módulo como título arriba de sus ítems, o "Módulo: ítem"')}>
                   <textarea
                     className={cx(inputCls, 'min-h-32 font-mono text-sm')}

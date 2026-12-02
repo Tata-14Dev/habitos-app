@@ -1,11 +1,11 @@
 /**
- * Shared pieces for loading item lists: a button that reads a file (PDF, Word, text) on the device,
+ * Shared pieces for loading item lists: a button that reads a file (PDF, Word, Excel, CSV, text) on the device,
  * and a preview of the list grouped by module, so you see how it was understood before saving.
  */
 import { useRef, useState } from 'react'
 import { groupBySection, parseItemList } from '../../domain/plans'
 import { Button } from '../components'
-import { fileText } from '../fileText'
+import { FILE_ACCEPT, fileText } from '../fileText'
 import { t, tn } from '../i18n'
 
 /** "📄 Cargar desde un archivo": hands over the file's text, or shows why it couldn't be read. */
@@ -23,7 +23,9 @@ export function FileTextButton({ label, ariaLabel, onText }: { label: string; ar
         setStatus(
           r.error === 'empty'
             ? t('⚠️ El archivo no tiene texto (parece escaneado). Si es una foto, en el celular podés copiar el texto de la imagen y pegarlo acá.')
-            : t('⚠️ No puedo leer ese tipo de archivo. Usá PDF, Word (.docx) o texto, o pegá el contenido.'),
+            : r.error === 'old-format'
+              ? t('⚠️ Es un formato viejo de Office (.xls o .doc). Abrilo y guardalo como .xlsx, .docx o CSV, o copiá y pegá el contenido.')
+              : t('⚠️ No puedo leer ese tipo de archivo. Usá PDF, Word, Excel, CSV o texto, o pegá el contenido.'),
         )
       }
     } catch {
@@ -36,7 +38,7 @@ export function FileTextButton({ label, ariaLabel, onText }: { label: string; ar
         ref={ref}
         type="file"
         className="hidden"
-        accept=".pdf,.docx,.txt,.md,.csv,.tsv,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept={FILE_ACCEPT}
         aria-label={ariaLabel}
         onChange={(e) => {
           const f = e.target.files?.[0]

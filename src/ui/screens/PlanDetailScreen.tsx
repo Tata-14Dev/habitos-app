@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { compareISO, type ISODate } from '../../domain/dates'
 import { itemsBurnup } from '../../domain/burnup'
 import { BurnupChart } from '../../charts/Burnup'
-import { numberedItems, numberingOf, toScheduleConfig, toScheduleItems } from '../../domain/plans'
+import { groupBySection, numberedItems, numberingOf, parseItemList, renameByPosition, toScheduleConfig, toScheduleItems } from '../../domain/plans'
 import { formatAmount } from '../../domain/progress'
 import type { PlanMetrics } from '../../domain/schedule'
 import {
@@ -12,6 +12,7 @@ import {
   deleteMilestone,
   deletePlan,
   replanFromToday,
+  renameItemsFromList,
   reorderItems,
   saveMilestone,
   setItemDone,
@@ -28,6 +29,7 @@ import { AmountDashboard, LogHistory } from './AmountPlan'
 import { CurrentLine } from './CurrentLine'
 import { PlanForm } from './PlanForm'
 import { PlanPaceCard } from './PlanPace'
+import { FileTextButton, ListPreview } from './ListImport'
 import { fmtDate, marginText, standingText } from '../format'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t, tn } from '../i18n'
@@ -43,6 +45,7 @@ export function PlanDetailScreen() {
   const [pasting, setPasting] = useState(false)
   const [editItem, setEditItem] = useState<PlanItem | null>(null)
   const [settingStart, setSettingStart] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const navigate = useNavigate()
 
   if (plan === undefined || !items || !logs || !model) return <Empty>{t('Cargando…')}</Empty>
@@ -50,6 +53,10 @@ export function PlanDetailScreen() {
   const isAmount = plan.kind === 'amount'
   const prior = items.filter((i) => i.prior)
   const inPlan = items.filter((i) => !i.prior)
+  // With modules, each one gets a heading (above its first item, in each of the two lists).
+  const grouped = items.some((i) => i.section)
+  const heads = new Map<string, boolean>()
+  if (grouped) for (const list of [prior, inPlan]) for (const g of groupBySection(list)) if (g.section) heads.set(g.items[0].id, true)
 
   return (
     <div className="space-y-5">
@@ -86,7 +93,8 @@ export function PlanDetailScreen() {
                 <ul className="divide-y divide-line dark:divide-neutral-700">
                   {prior.map((it) => (
                     <li key={it.id}>
-                      <ItemRow item={it} plan={plan} model={model} today={today} handle={<span />} onEdit={() => setEditItem(it)} />
+                      {heads.get(it.id) && <SectionHead section={it.section!} items={items} />}
+                      <ItemRow item={it} plan={plan} model={model} today={today} handle={<span />} onEdit={() => setEditItem(it)} grouped={grouped} />
                     </li>
                   ))}
                 </ul>
@@ -98,7 +106,10 @@ export function PlanDetailScreen() {
               onReorder={(ids) => void reorderItems(plan.id, [...prior.map((p) => p.id), ...ids])}
               className="divide-y divide-line dark:divide-neutral-700"
               render={(it, handle) => (
-                <ItemRow item={it} plan={plan} model={model} today={today} handle={handle} onEdit={() => setEditItem(it)} />
+                <>
+                  {heads.get(it.id) && <SectionHead section={it.section!} items={items} />}
+                  <ItemRow item={it} plan={plan} model={model} today={today} handle={handle} onEdit={() => setEditItem(it)} grouped={grouped} />
+                </>
               )}
             />
           </div>
@@ -115,6 +126,11 @@ export function PlanDetailScreen() {
           {!isAmount && items.length > 0 && (
             <Button className="w-full" onClick={() => setSettingStart(true)}>
               {t('📍 Ya hice hasta el ítem…')}
+            </Button>
+          )}
+          {!isAmount && items.length > 0 && (
+            <Button className="w-full" onClick={() => setRenaming(true)}>
+              {t('📝 Ponerles los nombres reales')}
             </Button>
           )}
           {!isAmount && (
@@ -172,6 +188,9 @@ export function PlanDetailScreen() {
 
       <Sheet open={settingStart} onClose={() => setSettingStart(false)} title={t('¿Por dónde vas?')}>
         {settingStart && <PriorForm plan={plan} items={items} today={today} onDone={() => setSettingStart(false)} />}
+      </Sheet>
+      <Sheet open={renaming} onClose={() => setRenaming(false)} title={t('Nombres reales de los ítems')}>
+        {renaming && <RenameItems plan={plan} items={items} onDone={() => setRenaming(false)} />}
       </Sheet>
 
       <Sheet open={!!editItem} onClose={() => setEditItem(null)} title={t('Ítem')}>
@@ -272,6 +291,7 @@ function ItemRow({
   today,
   handle,
   onEdit,
+  grouped = false,
 }: {
   item: PlanItem
   plan: Plan
@@ -279,6 +299,8 @@ function ItemRow({
   today: ISODate
   handle: React.ReactNode
   onEdit: () => void
+  /** The module is already in a heading above. */
+  grouped?: boolean
 }) {
   const base = plan.baseline[item.id]
   const proj = model.projection.ok ? model.projection.value[item.id] : undefined
@@ -290,7 +312,7 @@ function ItemRow({
       <button className="min-w-0 py-1 text-left" onClick={onEdit}>
         <span className={cx('block truncate', item.done && 'text-ink-soft dark:text-neutral-400 line-through')}>{item.title}</span>
         <span className="block truncate text-xs text-ink-soft dark:text-neutral-400">
-          {item.section && `${item.section} · `}
+          {item.section && !grouped && `${item.section} · `}
           {item.prior ? (
             <>{t('Hecho antes del plan')}</>
           ) : item.done && item.doneDate ? (
@@ -305,6 +327,81 @@ function ItemRow({
           ) : null}
         </span>
       </button>
+    </div>
+  )
+}
+
+/** "Linux Fundamentals · 2/3": a module's heading in the item list. */
+function SectionHead({ section, items }: { section: string; items: PlanItem[] }) {
+  const mine = items.filter((i) => i.section === section)
+  const done = mine.filter((i) => i.done).length
+  return (
+    <p className="flex justify-between gap-3 pb-1 pt-4 text-sm font-semibold">
+      <span>{section}</span>
+      <span className={cx('shrink-0 font-normal text-ink-soft dark:text-neutral-400', done === mine.length && 'text-primary')}>
+        {done}/{mine.length}
+        {done === mine.length ? ' ✓' : ''}
+      </span>
+    </p>
+  )
+}
+
+/**
+ * "Ponerles los nombres reales": item N takes line N of a list (the course's real room and module
+ * names), keeping what's done. Shows where you'd be before applying it.
+ */
+function RenameItems({ plan, items, onDone }: { plan: Plan; items: PlanItem[]; onDone: () => void }) {
+  const [text, setText] = useState('')
+  const names = parseItemList(text)
+  const r = renameByPosition(items, names)
+  const cur = items.findIndex((i) => !i.done)
+  const curName = cur >= 0 && cur < names.length ? names[cur] : undefined
+  const sample = r.renamed.slice(0, 3)
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-soft dark:text-neutral-400">
+        {t('Cargá la lista del curso en orden (por ejemplo, los módulos y rooms de TryHackMe). El ítem 1 toma el primer nombre, el 2 el segundo, y así. Lo que ya hiciste y las fechas no cambian.')}
+      </p>
+      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
+      <textarea
+        className={cx(inputCls, 'min-h-40 font-mono text-sm')}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label={t('Lista con los nombres reales')}
+        placeholder={'Linux Fundamentals\n- Linux Fundamentals Part 1\n- Linux Fundamentals Part 2\nNetworking\n- Networking Concepts'}
+      />
+      <ListPreview text={text} />
+      {names.length > 0 && (
+        <div className="space-y-1 rounded-xl bg-primary/15 p-3 text-sm dark:bg-primary/10" aria-live="polite">
+          {sample.map((x) => (
+            <p key={x.id}>
+              {x.from} → <strong>{x.title}</strong>
+              {x.section && <span className="text-ink-soft dark:text-neutral-400"> ({x.section})</span>}
+            </p>
+          ))}
+          {r.renamed.length > sample.length && <p className="text-ink-soft dark:text-neutral-400">{tn(r.renamed.length - sample.length, 'y 1 más', 'y {n} más')}</p>}
+          {curName && (
+            <p className="pt-1">
+              {t('📍 Vas a quedar en:')} <strong>{curName.title}</strong>
+              {curName.section && ` (${curName.section})`}
+            </p>
+          )}
+          {r.added.length > 0 && <p>{tn(r.added.length, 'La lista tiene 1 nombre más que el plan: se agrega al final.', 'La lista tiene {n} nombres más que el plan: se agregan al final.')}</p>}
+          {r.kept > 0 && (
+            <p className="text-amber-700 dark:text-amber-400">
+              {tn(r.kept, '⚠️ El plan tiene 1 ítem más que la lista: el último queda con su nombre.', '⚠️ El plan tiene {n} ítems más que la lista: los últimos quedan con su nombre.')}
+            </p>
+          )}
+        </div>
+      )}
+      <Button
+        variant="primary"
+        className="w-full"
+        disabled={!r.renamed.length && !r.added.length}
+        onClick={() => void renameItemsFromList(plan.id, text).then(onDone)}
+      >
+        {r.renamed.length ? tn(r.renamed.length, 'Renombrar 1 ítem', 'Renombrar {n} ítems') : t('Renombrar')}
+      </Button>
     </div>
   )
 }
@@ -425,17 +522,20 @@ function PasteItems({ planId, titles, onDone }: { planId: string; titles: string
       </div>
     )
   }
-  const count = text.split(/\r?\n/).filter((l) => l.trim()).length
+  const count = parseItemList(text).length
   return (
     <div className="space-y-3">
       <ModeSwitch mode={mode} setMode={setMode} />
+      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
       <textarea
         className={cx(inputCls, 'min-h-48 font-mono text-sm')}
         value={text}
         onChange={(e) => setText(e.target.value)}
+        aria-label={t('Lista de ítems')}
         placeholder={t('Un ítem por línea. Opcional: "Módulo: ítem"') + '\nBlue Team: Intro to SOC\nSIEM: Splunk Basics'}
         autoFocus
       />
+      <ListPreview text={text} />
       <Button variant="primary" className="w-full" disabled={!count} onClick={() => void addItems(planId, text).then(onDone)}>
         {count ? tn(count, 'Agregar 1 ítem', 'Agregar {n} ítems') : t('Agregar')}
       </Button>

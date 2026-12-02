@@ -8,6 +8,7 @@ import type { Plan, PlanKind } from '../../data/types'
 import { Button, cx, Field, inputCls, MoreOptions } from '../components'
 import { WEEKDAY_NAMES, fmtDate, longDay, marginText } from '../format'
 import { SyllabusImport } from './SyllabusImport'
+import { FileTextButton, ListPreview } from './ListImport'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
 
@@ -234,14 +235,16 @@ export function PlanForm({
               </div>
             ) : (
               <div className="space-y-3">
-                <Field label={t('Uno por línea, opcional "Módulo: ítem"') + (listCount ? ` · ${listCount}` : '')}>
+                <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setItemsText} />
+                <Field label={t('Uno por línea; el módulo como título arriba de sus ítems, o "Módulo: ítem"')}>
                   <textarea
                     className={cx(inputCls, 'min-h-32 font-mono text-sm')}
                     value={itemsText}
                     onChange={(e) => setItemsText(e.target.value)}
-                    placeholder={'Intro: Room 1\nIntro: Room 2\nSIEM: Splunk Basics'}
+                    placeholder={'Linux Fundamentals\n- Linux Fundamentals Part 1\n- Linux Fundamentals Part 2\nNetworking\n- Networking Concepts'}
                   />
                 </Field>
+                <ListPreview text={itemsText} />
                 <Field label={t('Ya hiciste los primeros (opcional)')}>
                   <input inputMode="numeric" className={inputCls} value={doneUntil} onChange={(e) => setDoneUntil(e.target.value)} placeholder="0" />
                 </Field>

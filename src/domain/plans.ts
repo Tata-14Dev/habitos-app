@@ -1,6 +1,7 @@
 /** Plan helpers that are NOT part of the scheduling exercise. */
 import { addDays, type ISODate } from './dates'
 import { countAvailableDays, nthAvailableDay, type ScheduleConfig, type ScheduleItem } from './schedule'
+import { isHeaderRow, nameCells, tableToItems } from './tables'
 
 export interface ParsedItem {
   title: string
@@ -41,6 +42,12 @@ interface Line {
  * @example parseItemList('Linux Fundamentals\n- Part 1\n- Part 2') → [{ section: 'Linux Fundamentals', title: 'Part 1' }, …]
  */
 export function parseItemList(text: string): ParsedItem[] {
+  // Cells pasted from Excel or Google Sheets: every line has tabs and some have two filled cells.
+  // (A list indented with tabs has its module lines without any.)
+  const raw = text.split(/\r?\n/).filter((l) => l.trim())
+  if (raw.length >= 2 && raw.every((l) => l.includes('\t')) && raw.filter((l) => /\S\t+\S/.test(l)).length >= 2) {
+    return tableToItems(raw.map((l) => l.split('\t')))
+  }
   const lines: Line[] = text
     .split(/\r?\n/)
     .map((raw) => {
@@ -102,6 +109,14 @@ export function parseItemList(text: string): ParsedItem[] {
     if (structured && !l.bullet && isSentence(l.text)) return
     if (nested && !isSentence(l.text) && isParent(l, i)) {
       section = l.text
+      return
+    }
+    // A table row inside other text (a PDF table): drop the cells that aren't names first.
+    if (l.text.includes('\t')) {
+      if (isHeaderRow(l.text.split('\t'))) return
+      const cells = nameCells(l.text.split('\t'))
+      if (cells.length === 1) out.push(section ? { section, title: cells[0] } : { title: cells[0] })
+      else if (cells.length > 1) out.push({ section: cells[0], title: cells[1] })
       return
     }
     const split = SPLIT_RE.exec(l.text) ?? INLINE_RE.exec(l.text)

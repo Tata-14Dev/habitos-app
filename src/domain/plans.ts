@@ -6,6 +6,21 @@ import { isHeaderRow, nameCells, tableToItems } from './tables'
 export interface ParsedItem {
   title: string
   section?: string
+  /** The number the list gives it ("34. Hydra" → 34), used to match "Room 34" when renaming. */
+  number?: number
+}
+
+/** "34. Hydra" → { number: 34, title: 'Hydra' }. */
+function takeNumber(title: string): { title: string; number?: number } {
+  const m = /^(\d{1,3})[.)]\s+(.+)$/u.exec(title)
+  return m ? { number: Number(m[1]), title: m[2] } : { title }
+}
+
+/** An item with its section and the list's number, if any. Extra spaces go. */
+function item(title: string, section: string | undefined, number?: number): ParsedItem {
+  const t = takeNumber(title.replace(/\s{2,}/g, ' ').trim())
+  const n = number ?? t.number
+  return { ...(section ? { section } : {}), title: t.title, ...(n !== undefined ? { number: n } : {}) }
 }
 
 /** Bullets and numbering at the start of a line: "-", "•", "2.", "3)", "1.2". */
@@ -23,11 +38,15 @@ const NOISE_WORD = String.raw`(?:easy|medium|hard|insane|info|free|premium|subsc
 const NOISE_RE = new RegExp(String.raw`^${NOISE_WORD}(?:[\s·•|,/()\-–]+${NOISE_WORD})*[\s·•|,/()\-–]*$`, 'iu')
 /** A description, not a name: a sentence ending in "." or a long line. */
 const isSentence = (s: string) => /\.$/.test(s) || s.length > 90
+/** "=====", "-----": separators. */
+const RULE_RE = /^[=\-_*~·•.]{3,}$/u
 
 interface Line {
   text: string
   indent: number
   bullet: boolean
+  /** "34." at the start. */
+  number?: number
 }
 
 /**
@@ -54,13 +73,15 @@ export function parseItemList(text: string): ParsedItem[] {
       const lead = /^[\t ]*/.exec(raw)![0]
       const trimmed = raw.trim()
       const bullet = BULLET_RE.exec(trimmed)
+      const num = bullet && /^(\d{1,3})[.)]\s/.exec(bullet[0])
       return {
         text: (bullet ? trimmed.slice(bullet[0].length) : trimmed).trim(),
         indent: lead.replace(/\t/g, '    ').length,
         bullet: !!bullet,
+        ...(num ? { number: Number(num[1]) } : {}),
       }
     })
-    .filter((l) => l.text && !NOISE_RE.test(l.text))
+    .filter((l) => l.text && !NOISE_RE.test(l.text) && !RULE_RE.test(l.text))
 
   const isKeywordLine = (l: Line | undefined) => !!l && !l.bullet && KEYWORD_HEADING_RE.test(l.text) && !isSentence(l.text)
   const heading = (l: Line, i: number): string | null => {
@@ -73,7 +94,8 @@ export function parseItemList(text: string): ParsedItem[] {
     // "Unidad 1 – A" lines in a row, or "Unidad 1: tema" lines, are the items themselves.
     if (!isKeywordLine(l)) return null
     const next = lines[i + 1]
-    const plainName = !!next && !isKeywordLine(next) && !INLINE_RE.test(next.text) && !SPLIT_RE.test(next.text)
+    // A bulleted line under it is a name even with a colon ("18. Wireshark: The Basics").
+    const plainName = !!next && !isKeywordLine(next) && (next.bullet || (!INLINE_RE.test(next.text) && !SPLIT_RE.test(next.text)))
     return plainName ? l.text.replace(/\s*:\s+/, ' – ') : null
   }
   // The next line that isn't a description.
@@ -99,29 +121,41 @@ export function parseItemList(text: string): ParsedItem[] {
 
   const out: ParsedItem[] = []
   let section: string | undefined
+  let seenSection = false
   lines.forEach((l, i) => {
     const h = heading(l, i)
     if (h !== null) {
       section = h
+      seenSection = true
       return
     }
     // Under headings, a sentence without a bullet is the module's description.
     if (structured && !l.bullet && isSentence(l.text)) return
     if (nested && !isSentence(l.text) && isParent(l, i)) {
       section = l.text
+      seenSection = true
       return
     }
-    // A table row inside other text (a PDF table): drop the cells that aren't names first.
+    // Before the first module, lines without a bullet are the list's title and notes.
+    if (structured && !seenSection && !l.bullet) return
+    // A table row inside other text (a PDF table): drop the cells that aren't names first. A
+    // bulleted row is one name ("57. Napping [extra]" split by the PDF into two pieces).
     if (l.text.includes('\t')) {
       if (isHeaderRow(l.text.split('\t'))) return
       const cells = nameCells(l.text.split('\t'))
-      if (cells.length === 1) out.push(section ? { section, title: cells[0] } : { title: cells[0] })
-      else if (cells.length > 1) out.push({ section: cells[0], title: cells[1] })
+      if (l.bullet || cells.length === 1) out.push(item(cells.join(' '), section, l.number))
+      else if (cells.length > 1) out.push(item(cells[1], cells[0], l.number))
       return
     }
-    const split = SPLIT_RE.exec(l.text) ?? INLINE_RE.exec(l.text)
-    if (split) out.push({ section: split[1].trim(), title: split[2].trim() })
-    else out.push(section ? { section, title: l.text } : { title: l.text })
+    const split = SPLIT_RE.exec(l.text)
+    if (split) {
+      out.push(item(split[2], split[1].trim(), l.number))
+      return
+    }
+    // "Módulo: ítem" only in flat lists: under a module, a colon is part of the name ("Nmap: The Basics").
+    const inline = !structured && INLINE_RE.exec(l.text)
+    if (inline) out.push(item(inline[2], inline[1].trim(), l.number))
+    else out.push(item(l.text, section, l.number))
   })
   return out
 }
@@ -249,28 +283,58 @@ export function deadlineMargin(end: ISODate, deadline: ISODate, config: Omit<Sch
 }
 
 export interface RenamePlan {
+  /** How items and names were paired: by the number in both ("Room 34" ↔ "34. Hydra") or by position. */
+  by: 'number' | 'position'
   /** Existing items that get a new name or section, in plan order. */
   renamed: { id: string; from: string; title: string; section?: string }[]
-  /** Names left over when the list is longer than the plan: added at the end. */
+  /** Names with no item to go to: added at the end. */
   added: ParsedItem[]
-  /** Plan items beyond the end of the list: they keep their names. */
+  /** Plan items no name went to: they keep their names. */
   kept: number
 }
 
+/** Trailing number of an item's title: "Room 34" → 34. */
+const trailingNumber = (title: string) => {
+  const m = /(\d{1,3})\s*$/.exec(title)
+  return m ? Number(m[1]) : undefined
+}
+/** Most values are present and none repeats. */
+const usable = (nums: (number | undefined)[]) => {
+  const present = nums.filter((n): n is number => n !== undefined)
+  return nums.length > 0 && present.length >= nums.length * 0.8 && new Set(present).size === present.length
+}
+
 /**
- * Gives a plan's items the names of a list, by position: item 1 takes line 1, and so on. Only the
- * name and section change, so what's done (and when), what was done before the plan and every
- * date stay as they were. `items` must be in plan order.
+ * Gives a plan's items the names of a list. Only the name and section change, so what's done (and
+ * when), what was done before the plan and every date stay as they were. `items` must be in plan order.
+ * - When the list is numbered and the items end in a number ("Room 34"), they're paired by number:
+ *   "Room 34" takes "34. Hydra" even if the list puts "57. Napping" earlier, inside its module.
+ * - Otherwise, by position: item 1 takes line 1, and so on.
  * @example renameByPosition([{ id: 'a', title: 'Room 1' }], [{ section: 'Linux', title: 'Linux Part 1' }])
- * // → { renamed: [{ id: 'a', from: 'Room 1', title: 'Linux Part 1', section: 'Linux' }], added: [], kept: 0 }
+ * // → { by: 'position', renamed: [{ id: 'a', from: 'Room 1', title: 'Linux Part 1', section: 'Linux' }], added: [], kept: 0 }
  */
 export function renameByPosition(
   items: readonly { id: string; title: string; section?: string }[],
   names: readonly ParsedItem[],
 ): RenamePlan {
-  const renamed = items
-    .slice(0, names.length)
-    .map((it, i) => ({ id: it.id, from: it.title, title: names[i].title, section: names[i].section }))
-    .filter((r, i) => r.title !== items[i].title || r.section !== items[i].section)
-  return { renamed, added: names.slice(items.length), kept: Math.max(0, items.length - names.length) }
+  const itemNums = items.map((i) => trailingNumber(i.title))
+  const byNumber = usable(names.map((n) => n.number)) && usable(itemNums)
+  let pairs: [number, ParsedItem | undefined][]
+  let added: ParsedItem[]
+  if (byNumber) {
+    const byNum = new Map(names.flatMap((n) => (n.number !== undefined ? [[n.number, n] as const] : [])))
+    pairs = items.map((_, i) => [i, itemNums[i] !== undefined ? byNum.get(itemNums[i]!) : undefined])
+    const used = new Set(itemNums)
+    added = names.filter((n) => n.number === undefined || !used.has(n.number))
+  } else {
+    pairs = items.map((_, i) => [i, names[i]])
+    added = names.slice(items.length)
+  }
+  const renamed = pairs.flatMap(([i, n]) => {
+    const it = items[i]
+    if (!n || (n.title === it.title && n.section === it.section)) return []
+    return [{ id: it.id, from: it.title, title: n.title, section: n.section }]
+  })
+  const kept = pairs.filter(([, n]) => !n).length
+  return { by: byNumber ? 'number' : 'position', renamed, added, kept }
 }

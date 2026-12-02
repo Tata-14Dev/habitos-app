@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { parseItemList } from './plans'
 import { itemsToText, parseDelimited, tableToItems } from './tables'
 
@@ -82,5 +83,29 @@ describe('cells pasted from Excel or Google Sheets', () => {
       'Command Line > Windows PowerShell',
       'Command Line > Linux Shells',
     ])
+  })
+})
+
+describe('a real list: TryHackMe Cyber Security 101 (58 rooms in 14 modules)', () => {
+  const dir = new URL('./__fixtures__/', import.meta.url)
+  const check = (items: { section?: string; title: string; number?: number }[]) => {
+    expect(new Set(items.map((i) => i.section)).size).toBe(14)
+    expect(items).toHaveLength(58)
+    // Every room keeps its number (57 and 58 are listed inside module 8), and names with ":" stay whole.
+    expect(items.map((i) => i.number).sort((a, b) => a! - b!)).toEqual(Array.from({ length: 58 }, (_, i) => i + 1))
+    expect(items.find((i) => i.number === 18)?.title).toBe('Wireshark: The Basics')
+    expect(items.find((i) => i.number === 34)?.title).toBe('Hydra')
+    expect(items.find((i) => i.number === 57)?.section).toMatch(/Web Hacking$/)
+  }
+
+  it('from the text (title, note and "====" are skipped)', () => {
+    check(parseItemList(readFileSync(new URL('cybersecurity101.txt', dir), 'utf8')))
+  })
+
+  it('from the CSV (module, room and room_num columns; tipo and estado ignored)', () => {
+    const items = tableToItems(parseDelimited(readFileSync(new URL('cybersecurity101.csv', dir), 'utf8')))
+    check(items)
+    // And what the file reader writes into the box reads back the same.
+    expect(parseItemList(itemsToText(items))).toEqual(items)
   })
 })

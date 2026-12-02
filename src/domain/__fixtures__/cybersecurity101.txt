@@ -1,0 +1,90 @@
+TryHackMe — Cyber Security 101 (Path completo por rooms)
+56 rooms oficiales + 2 de práctica extra (Napping y NahamStore) = 58 en total
+
+====================================================================
+
+Módulo 1 — Start Your Cyber Security Journey
+  1. Offensive Security Intro
+  2. Defensive Security Intro
+  3. Search Skills
+
+Módulo 2 — Linux Fundamentals
+  4. Linux Fundamentals Part 1
+  5. Linux Fundamentals Part 2
+  6. Linux Fundamentals Part 3
+
+Módulo 3 — Windows and AD Fundamentals
+  7. Windows Fundamentals 1
+  8. Windows Fundamentals 2
+  9. Windows Fundamentals 3
+  10. Active Directory Basics
+
+Módulo 4 — Command Line
+  11. Windows Command Line
+  12. Windows PowerShell
+  13. Linux Shells
+
+Módulo 5 — Networking
+  14. Networking Concepts
+  15. Networking Essentials
+  16. Networking Core Protocols
+  17. Networking Secure Protocols
+  18. Wireshark: The Basics
+  19. Tcpdump: The Basics
+  20. Nmap: The Basics
+
+Módulo 6 — Cryptography
+  21. Cryptography Basics
+  22. Public Key Cryptography Basics
+  23. Hashing Basics
+  24. John the Ripper: The Basics
+
+Módulo 7 — Exploitation Basics
+  25. Moniker Link (CVE-2024-21413)
+  26. Metasploit: Introduction
+  27. Metasploit: Exploitation
+  28. Metasploit: Meterpreter
+  29. Blue
+
+Módulo 8 — Web Hacking
+  30. Web Application Basics
+  31. JavaScript Essentials
+  32. SQL Fundamentals
+  33. Burp Suite: The Basics
+  57. Napping  [práctica extra]
+  58. NahamStore  [práctica extra]
+
+Módulo 9 — Offensive Security Tooling
+  34. Hydra
+  35. Gobuster: The Basics
+  36. Shells Overview
+  37. SQLMap: The Basics
+
+Módulo 10 — Defensive Security
+  38. Defensive Security Intro
+  39. SOC Fundamentals
+  40. Digital Forensics Fundamentals
+  41. Incident Response Fundamentals
+  42. Logs Fundamentals
+
+Módulo 11 — Security Solutions
+  43. Introduction to SIEM
+  44. Firewall Fundamentals
+  45. IDS Fundamentals
+  46. Vulnerability Scanner Overview
+
+Módulo 12 — Defensive Security Tooling
+  47. CyberChef: The Basics
+  48. CAPA: The Basics
+  49. REMnux: Getting Started
+  50. FlareVM: Arsenal of Tools
+
+Módulo 13 — Build Your Cyber Security Career
+  51. Security Principles
+  52. Careers in Cyber
+  53. Training Impact on Teams
+
+Módulo 14 — OWASP Top 10 (2025)
+  54. OWASP Top 10 2025: IAAA Failures
+  55. OWASP Top 10 2025: Application Design Flaws
+  56. OWASP Top 10 2025: Insecure Data Handling

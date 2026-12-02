@@ -9,6 +9,10 @@ export function CurrentLine({ items }: { items: PlanItem[] }) {
   return (
     <p className="mt-2 text-sm">
       {t('📍 Vas por:')} <strong>{cur.title}</strong>
+      {/* The module too, unless the name already says it ("Linux Fundamentals Part 2"). */}
+      {cur.section && !cur.title.toLowerCase().includes(cur.section.toLowerCase()) && (
+        <span className="text-ink-soft dark:text-neutral-400"> · {cur.section}</span>
+      )}
     </p>
   )
 }

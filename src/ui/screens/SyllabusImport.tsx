@@ -2,11 +2,11 @@
  * "Desde el programa": upload or paste a syllabus and get the plan's item list (units → topics),
  * plus the exam dates found in it to use as the deadline. All on the device, no AI service.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ISODate } from '../../domain/dates'
 import { parseSyllabus, suggestedGranularity, syllabusToItems, topicCount, type Syllabus } from '../../domain/syllabus'
-import { Button, cx, Field, inputCls } from '../components'
-import { fileText } from '../fileText'
+import { cx, Field, inputCls } from '../components'
+import { FileTextButton } from './ListImport'
 import { fmtDate } from '../format'
 import { t, tn } from '../i18n'
 
@@ -29,8 +29,6 @@ export function SyllabusImport({
 }) {
   const [text, setText] = useState('')
   const [by, setBy] = useState<'topic' | 'unit' | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const syllabus: Syllabus = useMemo(() => parseSyllabus(text, today), [text, today])
   const mode = by ?? suggestedGranularity(syllabus)
@@ -43,42 +41,9 @@ export function SyllabusImport({
     onChange({ items: syllabusToItems(s, nextBy ?? suggestedGranularity(s)), name: s.name })
   }
 
-  const readFile = async (file: File) => {
-    setStatus(t('Leyendo {name}…', { name: file.name }))
-    try {
-      const r = await fileText(file)
-      if ('text' in r) {
-        update(r.text)
-        setStatus(null)
-      } else {
-        setStatus(
-          r.error === 'empty'
-            ? t('⚠️ El archivo no tiene texto (parece escaneado). Si es una foto, en el celular podés copiar el texto de la imagen y pegarlo acá.')
-            : t('⚠️ No puedo leer ese tipo de archivo. Usá PDF, Word (.docx) o texto, o pegá el contenido.'),
-        )
-      }
-    } catch {
-      setStatus(t('⚠️ No pude leer el archivo. Probá pegando el texto.'))
-    }
-  }
-
   return (
     <div className="space-y-3">
-      <input
-        ref={fileRef}
-        type="file"
-        className="hidden"
-        accept=".pdf,.docx,.txt,.md,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        aria-label={t('Archivo del programa')}
-        onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) void readFile(f)
-          e.target.value = ''
-        }}
-      />
-      <Button type="button" className="w-full" onClick={() => fileRef.current?.click()}>
-        {t('📄 Subir el programa (PDF, Word o texto)')}
-      </Button>
+      <FileTextButton label={t('📄 Subir el programa (PDF, Word o texto)')} ariaLabel={t('Archivo del programa')} onText={(s) => update(s)} />
       <Field label={t('O pegá el texto del programa')}>
         <textarea
           className={cx(inputCls, 'min-h-32 text-sm')}
@@ -87,9 +52,8 @@ export function SyllabusImport({
           placeholder={'Unidad 1: Números reales\nIntervalos. Valor absoluto.\nUnidad 2: Funciones\n…'}
         />
       </Field>
-      {status && <p className="text-sm text-ink-soft dark:text-neutral-400">{status}</p>}
 
-      {text.trim() && !status && (
+      {text.trim() && (
         <div className="space-y-3 rounded-xl bg-paper p-3 text-sm dark:bg-neutral-900" aria-live="polite">
           {topics === 0 ? (
             <p>{t('No encontré unidades ni temas. Probá pegando solo la parte de contenidos, o usá «Pegar la lista».')}</p>

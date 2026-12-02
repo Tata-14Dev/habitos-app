@@ -362,7 +362,7 @@ function RenameItems({ plan, items, onDone }: { plan: Plan; items: PlanItem[]; o
       <p className="text-sm text-ink-soft dark:text-neutral-400">
         {t('Cargá la lista del curso en orden (por ejemplo, los módulos y rooms de TryHackMe). El ítem 1 toma el primer nombre, el 2 el segundo, y así. Lo que ya hiciste y las fechas no cambian.')}
       </p>
-      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
+      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
       <textarea
         className={cx(inputCls, 'min-h-40 font-mono text-sm')}
         value={text}
@@ -526,7 +526,7 @@ function PasteItems({ planId, titles, onDone }: { planId: string; titles: string
   return (
     <div className="space-y-3">
       <ModeSwitch mode={mode} setMode={setMode} />
-      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
+      <FileTextButton label={t('📄 Cargar desde un archivo (PDF, Word, Excel, CSV o texto)')} ariaLabel={t('Archivo con la lista')} onText={setText} />
       <textarea
         className={cx(inputCls, 'min-h-48 font-mono text-sm')}
         value={text}

@@ -65,6 +65,11 @@ describe('parseSyllabus', () => {
     ])
   })
 
+  it('a date without a year in early months, read in December, is next year', () => {
+    const r = parseSyllabus('Unidad 1: A\nB\nUnidad 2: C\nD\nFinal: 04/01. Recuperatorio: 20 de febrero', '2026-12-15')
+    expect(r.dates.map((d) => d.date)).toEqual(['2027-01-04', '2027-02-20'])
+  })
+
   it('a word that only shows up inside units stays a topic', () => {
     const r = parseSyllabus('Unidad 1: Redes\nTema 1.1 Modelo OSI\nTema 1.2 TCP/IP\nUnidad 2: Seguridad\nFirewalls', TODAY)
     expect(r.units.map((u) => u.title)).toEqual(['Unidad 1 – Redes', 'Unidad 2 – Seguridad'])

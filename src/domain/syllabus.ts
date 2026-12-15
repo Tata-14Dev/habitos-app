@@ -11,7 +11,7 @@
  *    Bibliografía, Evaluación or Metodología are skipped.
  * 4. Dates: exams and deliveries with a date ("1er parcial: 15/10") to use as the deadline.
  */
-import { compareISO, isISODate, type ISODate } from './dates'
+import { compareISO, diffDays, isISODate, type ISODate } from './dates'
 import { MONTHS } from './tasks'
 
 export interface SyllabusUnit {
@@ -97,13 +97,18 @@ function findDates(lines: readonly string[], today: ISODate): SyllabusDate[] {
   for (const line of sentences) {
     if (!EXAM_RE.test(line)) continue
     const found: { iso: string; text: string }[] = []
+    // Without a year: this year's, or next year's if this year's passed more than half a year ago
+    // (in December, "04/01" is next January; in March, "01/02" is last month and already past).
+    const withYear = (y: number | undefined, mo: number, d: number) => {
+      if (y !== undefined) return `${y < 100 ? y + 2000 : y}-${pad(mo)}-${pad(d)}`
+      const iso = `${year}-${pad(mo)}-${pad(d)}`
+      return isISODate(iso) && diffDays(today, iso) > 182 ? `${year + 1}-${pad(mo)}-${pad(d)}` : iso
+    }
     for (const m of line.matchAll(numeric)) {
-      let y = m[3] ? Number(m[3]) : year
-      if (y < 100) y += 2000
-      found.push({ iso: `${y}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`, text: m[0] })
+      found.push({ iso: withYear(m[3] ? Number(m[3]) : undefined, Number(m[2]), Number(m[1])), text: m[0] })
     }
     for (const m of line.matchAll(named)) {
-      found.push({ iso: `${m[3] ?? year}-${pad(MONTHS[m[2].toLowerCase()])}-${pad(Number(m[1]))}`, text: m[0] })
+      found.push({ iso: withYear(m[3] ? Number(m[3]) : undefined, MONTHS[m[2].toLowerCase()], Number(m[1])), text: m[0] })
     }
     for (const f of found) {
       if (!isISODate(f.iso) || compareISO(f.iso, today) < 0) continue

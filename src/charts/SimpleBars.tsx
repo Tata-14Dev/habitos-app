@@ -13,6 +13,7 @@ export interface BarPoint {
 export function SimpleBars({
   data,
   format,
+  axisFormat,
   max,
   target,
   targetLabel,
@@ -20,6 +21,8 @@ export function SimpleBars({
 }: {
   data: BarPoint[]
   format: (v: number) => string
+  /** Shorter labels for the axis ("$350k"); `format` is still used when tapping a bar. */
+  axisFormat?: (v: number) => string
   /** Fixed top of the axis (e.g. 1 for percentages); auto if omitted. */
   max?: number
   target?: number | null
@@ -44,7 +47,7 @@ export function SimpleBars({
               tick={{ fill: c.ink, fontSize: 11 }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={format}
+              tickFormatter={axisFormat ?? format}
               width={40}
             />
             <Tooltip

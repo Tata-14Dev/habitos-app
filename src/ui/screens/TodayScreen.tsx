@@ -18,11 +18,12 @@ import { fmtFixed } from '../../domain/numberFormat'
 
 // Only loaded when health tracking is on (it pulls the food dictionary and charts).
 const HealthTodayCard = lazy(() => import('./HealthScreen').then((m) => ({ default: m.HealthTodayCard })))
+const FinanceTodayCard = lazy(() => import('./FinanceScreen').then((m) => ({ default: m.FinanceTodayCard })))
 
 export function TodayScreen() {
   const today = useToday()
   const habits = useHabits()
-  const { weekStartsMonday, healthEnabled } = useSettings()
+  const { weekStartsMonday, healthEnabled, financeEnabled } = useSettings()
   const week = weekStart(today, weekStartsMonday)
   const logs = useHabitLogs(week, addDays(week, 6))
   const plans = usePlans()
@@ -118,6 +119,12 @@ export function TodayScreen() {
       {healthEnabled && (
         <Suspense fallback={<div className="h-48 rounded-2xl bg-white shadow-sm dark:bg-neutral-800" aria-hidden />}>
           <HealthTodayCard today={today} />
+        </Suspense>
+      )}
+
+      {financeEnabled && (
+        <Suspense fallback={<div className="h-48 rounded-2xl bg-white shadow-sm dark:bg-neutral-800" aria-hidden />}>
+          <FinanceTodayCard today={today} />
         </Suspense>
       )}
 

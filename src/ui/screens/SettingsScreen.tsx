@@ -95,6 +95,24 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
+        <SectionTitle>{t('Finanzas')}</SectionTitle>
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span>
+            {t('Gastos, ingresos y ahorro')}
+            <span className="block text-xs text-ink-soft dark:text-neutral-400">
+              {t('Suma la pestaña 💰 Finanzas: gastos dictados o con formulario, pesos y dólares, presupuestos, fijos y cuotas, y metas de ahorro.')}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={!!settings.financeEnabled}
+            onChange={(e) => void updateSettings({ financeEnabled: e.target.checked })}
+          />
+        </label>
+      </Card>
+
+      <Card>
         <SectionTitle>{t('Datos')}</SectionTitle>
         <div className="space-y-2">
           <Button
@@ -117,6 +135,7 @@ export function SettingsScreen() {
                 ['plans', t('📚 Planes')],
                 ['tasks', t('📝 Tareas')],
                 ['health', t('⚖️ Salud')],
+                ['money', t('💰 Finanzas')],
               ] as [CsvKind, string][]
             ).map(([kind, label]) => (
               <Button key={kind} onClick={() => void downloadCsv(kind).then((n) => setMsg(tn(n, '✅ Exportada 1 fila.', '✅ Exportadas {n} filas.')))}>

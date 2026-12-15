@@ -7,9 +7,11 @@ import { compareISO, eachDay, todayISO, type ISODate } from '../domain/dates'
 import { buildAmountLookup, buildDoneLookup, dayRatio, isHabitActive, isHabitPaused, isHabitScheduled, isWeeklyGoal, linkedHabitDays, linkedHabitLogDays } from '../domain/habits'
 import { db } from '../data/db'
 import { downloadFile } from '../data/backup'
+import { inPesos } from '../domain/money'
 import { LANG, t } from './i18n'
+import { categoryName } from './moneyText'
 
-export type CsvKind = 'habits' | 'plans' | 'tasks' | 'health'
+export type CsvKind = 'habits' | 'plans' | 'tasks' | 'health' | 'money'
 
 const alive = <T extends { deletedAt?: string }>(rows: T[]) => rows.filter((r) => !r.deletedAt)
 const fmt = LANG === 'en' ? CSV_EN : CSV_ES
@@ -86,12 +88,35 @@ async function healthRows(): Promise<Cell[][]> {
   ]
 }
 
-const NAMES: Record<CsvKind, string> = { habits: t('habitos'), plans: t('planes'), tasks: t('tareas'), health: t('salud') }
+/** Every movement, newest first: amount as typed, and in pesos. */
+async function moneyRows(): Promise<Cell[][]> {
+  const { usdRate } = { ...(await db.settings.get('prefs')) }
+  const goals = new Map(alive(await db.savingsGoals.toArray()).map((g) => [g.id, g.name]))
+  const kindName = { expense: t('Gasto'), income: t('Ingreso'), saving: t('Ahorro') }
+  const rows = alive(await db.movements.toArray()).sort((a, b) => compareISO(b.date, a.date))
+  return [
+    [t('Fecha'), t('Tipo'), t('Categoría'), t('Detalle'), t('Monto'), t('Moneda'), t('Cotización'), t('En pesos'), t('Cuota')],
+    ...rows.map((m): Cell[] => [
+      m.date,
+      kindName[m.kind],
+      m.goalId ? (goals.get(m.goalId) ?? categoryName(m.category)) : categoryName(m.category),
+      m.note ?? null,
+      m.amount,
+      m.currency,
+      m.currency === 'USD' ? (m.rate ?? usdRate ?? null) : null,
+      Math.round(inPesos(m, usdRate) * 100) / 100,
+      m.installment ? `${m.installment.n}/${m.installment.of}` : null,
+    ]),
+  ]
+}
+
+const NAMES: Record<CsvKind, string> = { habits: t('habitos'), plans: t('planes'), tasks: t('tareas'), health: t('salud'), money: t('finanzas') }
 
 /** Builds and downloads one CSV. Returns the number of data rows. */
 export async function downloadCsv(kind: CsvKind): Promise<number> {
   const today = todayISO()
-  const rows = kind === 'habits' ? await habitsRows(today) : kind === 'plans' ? await plansRows() : kind === 'tasks' ? await tasksRows() : await healthRows()
+  const rows =
+    kind === 'habits' ? await habitsRows(today) : kind === 'plans' ? await plansRows() : kind === 'tasks' ? await tasksRows() : kind === 'money' ? await moneyRows() : await healthRows()
   downloadFile(`${NAMES[kind]}-${today}.csv`, toCSV(rows, fmt), 'text/csv;charset=utf-8')
   return rows.length - 1
 }

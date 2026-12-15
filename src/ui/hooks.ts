@@ -116,6 +116,22 @@ export function useFoodEntries(from: ISODate, to: ISODate) {
   return useLiveQuery(async () => alive(await db.foodEntries.where('date').between(from, to, true, true).toArray()), [from, to])
 }
 
+export function useMovements(from: ISODate, to: ISODate) {
+  return useLiveQuery(async () => alive(await db.movements.where('date').between(from, to, true, true).toArray()), [from, to])
+}
+
+export function useAllMovements() {
+  return useLiveQuery(async () => alive(await db.movements.toArray()), [])
+}
+
+export function useRecurringMoney() {
+  return useLiveQuery(async () => alive(await db.recurringMoney.toArray()).sort((a, b) => a.day - b.day || a.label.localeCompare(b.label, 'es')), [])
+}
+
+export function useSavingsGoals() {
+  return useLiveQuery(async () => alive(await db.savingsGoals.toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [])
+}
+
 export function useCustomFoods() {
   return useLiveQuery(async () => alive(await db.customFoods.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'es')), [])
 }

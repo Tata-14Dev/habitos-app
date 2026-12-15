@@ -19,6 +19,7 @@ const HabitDetailScreen = named(() => import('./screens/HabitDetailScreen'), 'Ha
 const PlansScreen = named(() => import('./screens/PlansScreen'), 'PlansScreen')
 const PlanDetailScreen = named(() => import('./screens/PlanDetailScreen'), 'PlanDetailScreen')
 const HealthScreen = named(() => import('./screens/HealthScreen'), 'HealthScreen')
+const FinanceScreen = named(() => import('./screens/FinanceScreen'), 'FinanceScreen')
 const SettingsScreen = named(() => import('./screens/SettingsScreen'), 'SettingsScreen')
 const QuickCheckScreen = named(() => import('./screens/QuickCheckScreen'), 'QuickCheckScreen')
 
@@ -30,14 +31,16 @@ const TABS = [
 ]
 
 const HEALTH_TAB = { to: '/salud', label: t('Salud'), icon: '🍎', end: false }
+const FINANCE_TAB = { to: '/finanzas', label: t('Finanzas'), icon: '💰', end: false }
 
 export default function App() {
-  const { healthEnabled, palette } = useSettings()
+  const { healthEnabled, financeEnabled, palette } = useSettings()
   // The palette is a synced setting: apply it when it arrives (or changes on another device).
   useEffect(() => {
     if (palette) setPalette(palette as PaletteChoice)
   }, [palette])
-  const tabs = healthEnabled ? [...TABS.slice(0, 3), HEALTH_TAB, TABS[3]] : TABS
+  // Optional tabs go before Ajustes.
+  const tabs = [...TABS.slice(0, 3), ...(healthEnabled ? [HEALTH_TAB] : []), ...(financeEnabled ? [FINANCE_TAB] : []), TABS[3]]
   return (
     <BrowserRouter>
       <div className="mx-auto min-h-dvh max-w-xl px-4 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -54,6 +57,7 @@ export default function App() {
           <Route path="/planes" element={<PlansScreen />} />
           <Route path="/planes/:id" element={<PlanDetailScreen />} />
           <Route path="/salud" element={<HealthScreen />} />
+          <Route path="/finanzas" element={<FinanceScreen />} />
           <Route path="/ajustes" element={<SettingsScreen />} />
           <Route path="/marcar/:id" element={<QuickCheckScreen />} />
           <Route path="*" element={<TodayScreen />} />
@@ -61,7 +65,7 @@ export default function App() {
         </Suspense>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-700 dark:bg-neutral-900/95">
-        <ul className={cx('mx-auto grid max-w-xl', tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+        <ul className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map((t) => (
             <li key={t.to}>
               <NavLink

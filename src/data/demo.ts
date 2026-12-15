@@ -5,6 +5,7 @@
  */
 import { addDays, todayISO, weekday, type ISODate } from '../domain/dates'
 import { analyzeFoodText } from '../domain/foodLog'
+import { addMonths, monthOf } from '../domain/money'
 import { db } from './db'
 import {
   addFood,
@@ -21,6 +22,11 @@ import {
   setPlanLog,
   updateSettings,
   pauseHabit,
+  addToGoal,
+  applyRecurring,
+  saveMovement,
+  saveRecurring,
+  saveSavingsGoal,
 } from './repo'
 import type { FoodItem, Meal } from './types'
 
@@ -197,4 +203,53 @@ async function fill(today: ISODate, lang: 'es' | 'en') {
   await addTasksFromText(today, T.upcoming)
   // A past break: a few days of vacation without the "no screens" habit.
   await pauseHabit(pantallas.id, addDays(today, -30), addDays(today, -26))
+
+  await fillMoney(today, days, lang)
+}
+
+/** Money: salary, rent, a laptop in installments, daily expenses, two savings goals. Its own random numbers. */
+async function fillMoney(today: ISODate, days: ISODate[], lang: 'es' | 'en') {
+  const en = lang === 'en'
+  const r = rng(424242)
+  const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)]
+  const between = (a: number, b: number, step = 100) => Math.round((a + r() * (b - a)) / step) * step
+  const rate = 1200
+  const thisMonth = monthOf(today)
+  const lastMonthStart = addMonths(thisMonth, -1)
+  await updateSettings({ financeEnabled: true, usdRate: rate, budgets: { super: 250000, comida: 90000, transporte: 60000, salidas: 80000 } })
+
+  const fixed = [
+    { kind: 'income' as const, label: en ? 'Salary' : 'Sueldo', amount: 1200000, category: 'sueldo', day: 1 },
+    { kind: 'expense' as const, label: en ? 'Rent' : 'Alquiler', amount: 350000, category: 'vivienda', day: 5 },
+    { kind: 'expense' as const, label: 'Internet', amount: 25000, category: 'servicios', day: 10 },
+  ]
+  for (const f of fixed) await saveRecurring({ ...f, currency: 'ARS', start: lastMonthStart })
+  await saveRecurring({ kind: 'expense', label: 'Netflix', amount: 10, currency: 'USD', category: 'suscripciones', day: 12, start: lastMonthStart })
+  await saveRecurring({ kind: 'expense', label: en ? 'Laptop' : 'Notebook', amount: 85000, currency: 'ARS', category: 'tecnologia', day: 20, start: lastMonthStart, installments: 12 })
+  await applyRecurring(today, rate)
+
+  const everyday: [string, string, string, number, number][] = [
+    ['super', 'Súper', 'Groceries', 15000, 45000],
+    ['super', 'Verdulería', 'Greengrocer', 4000, 12000],
+    ['comida', 'Café', 'Coffee', 2500, 4500],
+    ['comida', 'Pizza', 'Pizza', 12000, 22000],
+    ['transporte', 'Uber', 'Uber', 3500, 9000],
+    ['transporte', 'SUBE', 'Transit card', 5000, 10000],
+  ]
+  for (const d of days) {
+    const n = d === today ? 1 : Math.floor(r() * 3)
+    for (let i = 0; i < n; i++) {
+      const [category, es, enName, a, b] = pick(everyday)
+      await saveMovement({ date: d, kind: 'expense', amount: between(a, b), currency: 'ARS', category, note: en ? enName : es })
+    }
+    if ([5, 6].includes(weekday(d)) && r() < 0.6) {
+      await saveMovement({ date: d, kind: 'expense', amount: between(15000, 35000, 500), currency: 'ARS', category: 'salidas', note: en ? pick(['Cinema', 'Dinner out']) : pick(['Cine', 'Salida con amigos']) })
+    }
+  }
+
+  const trip = await saveSavingsGoal({ name: en ? 'Trip down south' : 'Viaje al sur', target: 800000, currency: 'ARS', deadline: addDays(today, 120) })
+  await addToGoal(trip, 150000, addDays(today, -25), rate)
+  await addToGoal(trip, 100000, addDays(today, -3), rate)
+  const fund = await saveSavingsGoal({ name: en ? 'Emergency fund' : 'Fondo de emergencia', target: 1000, currency: 'USD' })
+  await addToGoal(fund, 300, addDays(today, -20), rate)
 }

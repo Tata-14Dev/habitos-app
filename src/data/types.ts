@@ -1,5 +1,6 @@
 import type { ISODate } from '../domain/dates'
 import type { HabitGoal, HabitKind, HabitPause, TimeOfDay } from '../domain/habits'
+import type { Movement as MovementBase, Recurring as RecurringBase, SavingsGoal as SavingsGoalBase } from '../domain/money'
 
 export type { ISODate }
 
@@ -131,6 +132,14 @@ export interface CustomFood extends SyncFields {
   unitGrams?: number
 }
 
+// ─── Money (optional, "Finanzas" tab) ────────────────────────────────────────
+
+/** An expense, income or saving (see src/domain/money.ts). Fixed ones have id `${recurringId}|YYYY-MM`. */
+export type Movement = Omit<MovementBase, 'deletedAt'> & SyncFields
+/** A fixed expense or income every month, or a purchase in installments. */
+export type RecurringMoney = Omit<RecurringBase, 'deletedAt'> & SyncFields
+export type SavingsGoal = Omit<SavingsGoalBase, 'deletedAt'> & SyncFields
+
 /** Last projection computed on a device (id === planId). The server reads it for "Hoy toca: Room 12". */
 export interface PlanProjection extends SyncFields {
   planId: string
@@ -175,6 +184,12 @@ export interface Settings extends SyncFields {
   calorieTarget?: number
   /** kg. */
   weightGoal?: number
+  /** Optional money tracking ("Finanzas" tab). */
+  financeEnabled?: boolean
+  /** Pesos per dollar, set by hand: used for dollar movements without their own rate. */
+  usdRate?: number
+  /** Monthly cap per expense category (pesos). */
+  budgets?: Record<string, number>
 }
 
 export interface PushSubscriptionRecord extends SyncFields {
@@ -196,6 +211,9 @@ export interface CollectionMap {
   bodyWeights: BodyWeight
   foodEntries: FoodEntry
   customFoods: CustomFood
+  movements: Movement
+  recurringMoney: RecurringMoney
+  savingsGoals: SavingsGoal
   settings: Settings
   pushSubscriptions: PushSubscriptionRecord
 }
@@ -215,6 +233,9 @@ export const COLLECTIONS: CollectionName[] = [
   'bodyWeights',
   'foodEntries',
   'customFoods',
+  'movements',
+  'recurringMoney',
+  'savingsGoals',
   'settings',
   'pushSubscriptions',
 ]

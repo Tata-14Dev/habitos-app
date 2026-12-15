@@ -9,6 +9,7 @@ import { buildBaseline, projectSchedule } from '../domain/schedule'
 import { parseDictation, tasksToCarry } from '../domain/tasks'
 import { addDays } from '../domain/dates'
 import { addPause, endPause } from '../domain/habits'
+import { addMonths, dueRecurring, monthOf, SAVING_CATEGORY, type Currency, type ParsedMovement, type YearMonth } from '../domain/money'
 import { db } from './db'
 import { newId, nowStamp, store } from './store'
 import {
@@ -19,6 +20,9 @@ import {
   type Habit,
   type Meal,
   type Milestone,
+  type Movement,
+  type RecurringMoney,
+  type SavingsGoal,
   type Plan,
   type PlanItem,
   type PlanKind,
@@ -345,6 +349,102 @@ export async function repeatFood(entry: FoodEntry, date: ISODate) {
 
 export async function deleteFood(id: string) {
   await store.softDelete('foodEntries', [id])
+}
+
+// ─── Money (optional): expenses, income, fixed expenses, savings ──────────────
+
+/** A dollar movement keeps the rate of the day it was logged, so past months don't move. */
+const withRate = <T extends { currency: Currency }>(m: T, rate: number | undefined) => (m.currency === 'USD' && rate ? { ...m, rate } : m)
+
+/**
+ * Logs typed movements ("café 2500, zapatillas 120.000 en 6 cuotas"). A purchase in installments
+ * becomes an installment plan: one movement per month from the purchase month, the first one now.
+ */
+export async function addMovements(parsed: readonly ParsedMovement[], rate: number | undefined): Promise<number> {
+  const ok = parsed.filter((p) => !p.error && p.amount > 0)
+  const plain = ok.filter((p) => !p.installments)
+  await store.putMany(
+    'movements',
+    plain.map((p) =>
+      withRate({ id: newId(), date: p.date, kind: p.kind, amount: p.amount, currency: p.currency, category: p.category, note: p.label }, rate),
+    ),
+  )
+  for (const p of ok.filter((x) => x.installments)) {
+    await saveRecurring({
+      kind: 'expense',
+      label: p.label,
+      amount: Math.round((p.amount / p.installments!) * 100) / 100,
+      currency: p.currency,
+      category: p.category,
+      day: Number(p.date.slice(8, 10)),
+      start: monthOf(p.date),
+      installments: p.installments,
+    })
+  }
+  await applyRecurring(todayISO(), rate)
+  return ok.length
+}
+
+export async function saveMovement(input: Partial<Movement> & Pick<Movement, 'date' | 'kind' | 'amount' | 'currency' | 'category'>, rate?: number) {
+  const existing = input.id ? await db.movements.get(input.id) : undefined
+  const keepRate = existing && existing.currency === input.currency ? existing.rate : rate
+  return store.put('movements', withRate({ ...existing, ...input, id: input.id ?? newId() } as Movement, keepRate))
+}
+
+export async function deleteMovement(id: string) {
+  await store.softDelete('movements', [id])
+}
+
+/** Creates or edits a fixed expense / income / installment plan, and logs what's already due. */
+export async function saveRecurring(input: Partial<RecurringMoney> & Omit<RecurringMoney, 'id' | 'updatedAt' | 'deletedAt'>) {
+  const existing = input.id ? await db.recurringMoney.get(input.id) : undefined
+  const r = await store.put('recurringMoney', { ...existing, ...input, id: input.id ?? newId() } as RecurringMoney)
+  return r
+}
+
+/**
+ * "Ya no lo pago": a fixed expense ends with `month`'s (it stays in past months). Deleting it also
+ * removes the movements it created from `month` on.
+ */
+export async function stopRecurring(id: string, month: YearMonth) {
+  await store.patch('recurringMoney', id, { end: addMonths(month, -1) })
+  const later = (await db.movements.where('recurringId').equals(id).toArray()).filter((m) => !m.deletedAt && monthOf(m.date) >= month)
+  if (later.length) await store.softDelete('movements', later.map((m) => m.id))
+}
+
+/** Deletes a fixed expense and every movement it created. */
+export async function deleteRecurring(id: string) {
+  await store.softDelete('recurringMoney', [id])
+  const all = (await db.movements.where('recurringId').equals(id).toArray()).filter((m) => !m.deletedAt)
+  if (all.length) await store.softDelete('movements', all.map((m) => m.id))
+}
+
+/** Logs the fixed expenses and installments due up to `today` that aren't logged yet. Idempotent. */
+export async function applyRecurring(today: ISODate = todayISO(), rate?: number): Promise<number> {
+  const recurring = (await db.recurringMoney.toArray()).filter(alive)
+  if (!recurring.length) return 0
+  // Deleted ones count too: a movement removed by hand isn't created again.
+  const ids = new Set((await db.movements.toArray()).map((m) => m.id))
+  const due = dueRecurring(recurring, ids, today)
+  if (due.length) await store.putMany('movements', due.map((m) => withRate(m, rate) as Movement))
+  return due.length
+}
+
+export async function saveSavingsGoal(input: Partial<SavingsGoal> & Pick<SavingsGoal, 'name' | 'target' | 'currency'>) {
+  const existing = input.id ? await db.savingsGoals.get(input.id) : undefined
+  return store.put('savingsGoals', { createdAt: nowStamp(), ...existing, ...input, id: input.id ?? newId() } as SavingsGoal)
+}
+
+export async function deleteSavingsGoal(id: string) {
+  await store.softDelete('savingsGoals', [id])
+}
+
+/** Puts money into a goal (negative: takes it out). It counts as "ahorrado" in the month. */
+export async function addToGoal(goal: Pick<SavingsGoal, 'id' | 'name' | 'currency'>, amount: number, date: ISODate, rate: number | undefined) {
+  return store.put(
+    'movements',
+    withRate({ id: newId(), date, kind: 'saving', amount, currency: goal.currency, category: SAVING_CATEGORY, goalId: goal.id, note: goal.name }, rate) as Movement,
+  )
 }
 
 // ─── Milestones ─────────────────────────────────────────────────────────────

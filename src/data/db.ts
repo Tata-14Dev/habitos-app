@@ -30,6 +30,9 @@ export class HabitosDB extends Dexie {
   bodyWeights!: Table<CollectionMap['bodyWeights'], string>
   foodEntries!: Table<CollectionMap['foodEntries'], string>
   customFoods!: Table<CollectionMap['customFoods'], string>
+  movements!: Table<CollectionMap['movements'], string>
+  recurringMoney!: Table<CollectionMap['recurringMoney'], string>
+  savingsGoals!: Table<CollectionMap['savingsGoals'], string>
   settings!: Table<CollectionMap['settings'], string>
   pushSubscriptions!: Table<CollectionMap['pushSubscriptions'], string>
   outbox!: Table<OutboxEntry, string>
@@ -63,6 +66,12 @@ export class HabitosDB extends Dexie {
     // v4: "Mis alimentos" (custom foods for the meal text parser).
     this.version(4).stores({
       customFoods: 'id, updatedAt',
+    })
+    // v5: money (expenses, income, fixed expenses and installments, savings goals).
+    this.version(5).stores({
+      movements: 'id, date, recurringId, goalId, updatedAt',
+      recurringMoney: 'id, updatedAt',
+      savingsGoals: 'id, updatedAt',
     })
   }
 

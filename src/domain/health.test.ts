@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from './dates'
-import { calorieSummary, dayCalories, formatKg, trendOn, weeklyRate, weightSeries, weightSummary, frequentMeals, type WeightEntry } from './health'
+import { calorieSummary, dayCalories, formatKg, formatWeighIn, trendOn, weeklyRate, weightSeries, weightSummary, frequentMeals, type WeightEntry } from './health'
 
 const food = (date: string, kcal: number) => ({ date, kcal })
 
@@ -61,6 +61,7 @@ describe('weight', () => {
   })
   it('formats with a decimal comma', () => {
     expect(formatKg(72.36)).toBe('72,4')
+    expect([90.25, 90.5, 90].map(formatWeighIn)).toEqual(['90,25', '90,5', '90'])
   })
 })
 

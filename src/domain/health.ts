@@ -7,7 +7,7 @@
  *   least-squares line over the last 28 days, and the goal date extrapolates that rate.
  */
 import { addDays, compareISO, diffDays, eachDay, type ISODate } from './dates'
-import { fmtFixed, fmtThousands } from './numberFormat'
+import { fmtFixed, fmtThousands, fmtDecimal } from './numberFormat'
 
 export interface WeightEntry {
   date: ISODate
@@ -140,9 +140,14 @@ export function weightSummary(entries: readonly WeightEntry[], goal: number | un
   }
 }
 
-/** "72,4" */
+/** "72,4": averages and changes (trend, pace, difference to the goal). */
 export function formatKg(n: number): string {
   return fmtFixed(round1(n), 1)
+}
+
+/** A weigh-in as it was typed, up to two decimals: "90,25", "90,5", "90". */
+export function formatWeighIn(kg: number): string {
+  return fmtDecimal(kg)
 }
 
 /** "1.850" */

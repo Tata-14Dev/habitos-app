@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalorieBars, WeightChart } from '../../charts/HealthCharts'
 import { addDays, type ISODate } from '../../domain/dates'
-import { calorieSummary, dayCalories, formatKcal, formatKg, weightSeries, weightSummary } from '../../domain/health'
+import { calorieSummary, dayCalories, formatKcal, formatKg, formatWeighIn, weightSeries, weightSummary } from '../../domain/health'
 import { saveWeight, updateSettings } from '../../data/repo'
 import { Button, Card, cx, Empty, Field, inputCls, ProgressBar, SectionTitle, Sheet } from '../components'
 import { useBodyWeights, useFoodEntries, useSettings, useToday } from '../hooks'
@@ -128,7 +128,7 @@ export function HealthScreen() {
               <Stat
                 label={t('Tendencia (7 días)')}
                 value={ws.trend !== null ? `${formatKg(ws.trend)} kg` : '—'}
-                sub={t('Último: {kg} kg ({date})', { kg: formatKg(ws.latest.kg), date: fmtDate(ws.latest.date, false) })}
+                sub={t('Último: {kg} kg ({date})', { kg: formatWeighIn(ws.latest.kg), date: fmtDate(ws.latest.date, false) })}
               />
               <Stat
                 label={t('Ritmo')}
@@ -215,7 +215,7 @@ export function HealthTodayCard({ today }: { today: ISODate }) {
           🍽️ {formatKcal(eaten)}
           {target ? ` / ${formatKcal(target)}` : ''} kcal
         </span>
-        <span>⚖️ {todayWeight ? `${formatKg(todayWeight.kg)} kg` : t('Sin pesaje hoy')}</span>
+        <span>⚖️ {todayWeight ? `${formatWeighIn(todayWeight.kg)} kg` : t('Sin pesaje hoy')}</span>
       </div>
       {target ? <ProgressBar value={eaten / target} color={eaten > target ? 'bg-accent' : 'bg-primary'} /> : null}
       <div className="mt-3">

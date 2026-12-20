@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addItems, addTasksFromText, carryOverTasks, createPlan, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, setItemDone } from './repo'
+import { addItems, addTasksFromText, carryOverTasks, createPlan, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, saveWeight, setItemDone } from './repo'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -84,5 +84,13 @@ describe("real names for a plan's items", () => {
     const newBaseline = (await db.plans.get(plan.id))!.baseline
     for (const [id, date] of Object.entries(baseline)) expect(newBaseline[id]).toBe(date)
     expect(newBaseline[after[4].id]).toBeDefined()
+  })
+})
+
+describe('weigh-ins', () => {
+  it('keep two decimals (90,25 stays 90,25)', async () => {
+    await saveWeight('2026-12-20', 90.25)
+    await saveWeight('2026-12-21', 90.256)
+    expect((await db.bodyWeights.toArray()).map((w) => w.kg).sort()).toEqual([90.25, 90.26])
   })
 })

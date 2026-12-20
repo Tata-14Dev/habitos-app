@@ -5,7 +5,7 @@
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
 import { useChartColors, type ChartColors } from '../ui/palette'
 import { t } from '../ui/i18n'
-import { fmtFixed, fmtThousands } from '../domain/numberFormat'
+import { fmtFixed, fmtThousands, fmtDecimal } from '../domain/numberFormat'
 
 function colors(p: ChartColors) {
   return { trend: p.primary, point: p.accent, ink: p.ink, grid: p.grid, surface: p.surface }
@@ -56,7 +56,7 @@ export function WeightChart({ data, goal, height = 200 }: { data: WeightPoint[];
             {goal ? <ReferenceLine y={goal} stroke={c.ink} strokeDasharray="4 4" /> : null}
             <Tooltip
               cursor={{ stroke: c.ink, strokeDasharray: '3 3' }}
-              formatter={(v, name) => [`${typeof v === 'number' ? fmt(v) : '—'} kg`, name === 'trend' ? t('Tendencia') : t('Pesaje')]}
+              formatter={(v, name) => [`${typeof v !== 'number' ? '—' : name === 'trend' ? fmt(v) : fmtDecimal(v)} kg`, name === 'trend' ? t('Tendencia') : t('Pesaje')]}
               {...tooltipStyle(pal)}
             />
             <Scatter dataKey="kg" fill={c.point} stroke={c.surface} strokeWidth={2} isAnimationActive={false} />

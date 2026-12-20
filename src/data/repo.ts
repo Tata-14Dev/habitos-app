@@ -310,7 +310,8 @@ export async function saveWeight(date: ISODate, kg: number) {
     if (await db.bodyWeights.get(date)) await store.softDelete('bodyWeights', [date])
     return
   }
-  await store.put('bodyWeights', { id: date, date, kg: Math.round(kg * 10) / 10 })
+  // Two decimals: scales show 90,25.
+  await store.put('bodyWeights', { id: date, date, kg: Math.round(kg * 100) / 100 })
 }
 
 export async function addFood(input: { date: ISODate; kcal: number; label?: string; meal?: Meal; items?: FoodItem[] }) {

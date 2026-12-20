@@ -13,10 +13,11 @@ import {
   habitStreaks,
   isOneOff,
   isWeeklyGoal,
-  monthStats,
   weeklyStreaks,
-  type HabitLike,
 } from '../../domain/habits'
+import { HabitGridLegend, HabitYearGrid } from '../../charts/HabitYearGrid'
+import { habitColor } from '../habitColors'
+import { habitYearRatio, yearGrid } from '../../domain/habitGrid'
 import { formatAmount } from '../../domain/progress'
 import { consistency, dailySeries, streakRuns, weekdayRatios, weeklySeries } from '../../domain/stats'
 import { pauseHabit, resumeHabit } from '../../data/repo'
@@ -26,10 +27,8 @@ import { fmtDate, WEEKDAY_NAMES } from '../format'
 import { habitSummary } from '../habitText'
 import { useAllHabitLogs, useHabits, useLinkedHabitDays, useSettings, useToday } from '../hooks'
 import { t, tn } from '../i18n'
-import { useChartColors } from '../palette'
 import { HabitForm } from './HabitsScreen'
 import { Delta } from './StatsScreen'
-import { MiniMonth } from './YearScreen'
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: React.ReactNode }) {
   return (
@@ -112,7 +111,6 @@ export function HabitDetailScreen() {
   const logs = useAllHabitLogs()
   const linked = useLinkedHabitDays()
   const { weekStartsMonday } = useSettings()
-  const ramp = useChartColors().ramp
   const [editing, setEditing] = useState(false)
   const [pausing, setPausing] = useState(false)
 
@@ -132,15 +130,7 @@ export function HabitDetailScreen() {
   const c90 = consistency(habit, isDone, logs, today, weekStartsMonday, 90)
   const runs = weekly || isOneOff(habit) ? [] : streakRuns(habit, isDone, today).slice(0, 5)
 
-  // Calendar: for weekly goals, show the days it was done (as if it were daily).
-  const calHabit: HabitLike = weekly ? { ...habit, kind: 'fixed', goal: undefined } : habit
-  const { year, month } = yearMonth(today)
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const m0 = month - 1 - (11 - i)
-    const y = year + Math.floor(m0 / 12)
-    const m = ((m0 % 12) + 12) % 12
-    return monthStats([calHabit], y, m + 1, isDone, today)
-  }).filter((s) => s.days[s.days.length - 1].date >= habit.startDate)
+  const { year } = yearMonth(today)
 
   const order = weekStartsMonday ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]
   const byWeekday = weekly ? null : weekdayRatios([habit], isDone, addDays(today, -89), today, today)
@@ -217,14 +207,25 @@ export function HabitDetailScreen() {
         </Card>
       )}
 
-      <Card>
-        <SectionTitle>{t('Calendario')}</SectionTitle>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {months.map((m) => (
-            <MiniMonth key={`${m.year}-${m.month}`} stats={m} mondayFirst={weekStartsMonday} ramp={ramp} today={today} />
-          ))}
+      {!isOneOff(habit) && (
+        <div className="space-y-2">
+          <HabitYearGrid
+            name={String(year)}
+            summary={t('día por día')}
+            pct={formatPct(habitYearRatio(habit, year, today, isDone, logs, weekStartsMonday))}
+            weeks={yearGrid(habit, year, today, isDone, amountOf, weekStartsMonday)}
+            color={habitColor(habit, habits)}
+            today={today}
+            year={year}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <HabitGridLegend color={habitColor(habit, habits)} />
+            <Link to={`/habitos/anio/${year}`} className="shrink-0 text-sm underline">
+              {t('Ver el año')}
+            </Link>
+          </div>
         </div>
-      </Card>
+      )}
 
       {runs.length > 0 && (
         <Card>

@@ -827,4 +827,14 @@ export const EN: Record<string, string> = {
   'Ver finanzas': 'See money',
   'Hoy: {n}': 'Today: {n}',
   'Te queda en el mes: {n}': 'Left this month: {n}',
+
+  // Habit year grid
+  'día por día': 'day by day',
+  'Ver el año': 'See the year',
+  'Hábito por hábito': 'Habit by habit',
+  'No hubo hábitos este año.': 'No habits this year.',
+  'hecho': 'done',
+  'a medias': 'partly',
+  'no': 'not done',
+  'no tocaba': 'not due',
 }

@@ -1,60 +1,20 @@
 /**
- * Yearly overview: % per month (chart) and a "year in pixels" — twelve mini calendars where
- * each day's shade is the share of its due habits that got done.
- * The shade ramp comes from the theme primary (validated with --ordinal in palette.data.ts).
+ * Yearly overview: % per month (chart) and, habit by habit, its year as a grid of days
+ * ("year in review" style, see charts/HabitYearGrid).
  */
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AreaTrend } from '../../charts/AreaTrend'
-import { weekday, yearMonth, type ISODate } from '../../domain/dates'
-import { buildDoneLookup, formatPct, monthStats, rangeRatio, type MonthStats } from '../../domain/habits'
-import { Card, cx, SectionTitle } from '../components'
-import { fmtDate, monthLabel } from '../format'
+import { yearMonth } from '../../domain/dates'
+import { HabitGridLegend, HabitYearGrid } from '../../charts/HabitYearGrid'
+import { HABIT_COLORS, habitColor } from '../habitColors'
+import { habitYearRatio, yearGrid } from '../../domain/habitGrid'
+import { buildAmountLookup, buildDoneLookup, formatPct, isOneOff, monthStats, rangeRatio } from '../../domain/habits'
+import { Card, Empty, SectionTitle } from '../components'
+import { monthLabel } from '../format'
+import { habitSummary } from '../habitText'
 import { useHabitLogs, useHabits, useLinkedHabitDays, useSettings, useToday } from '../hooks'
-import { useChartColors } from '../palette'
 import { t } from '../i18n'
-
-const BINS = ['1–24%', '25–49%', '50–74%', '75–99%', '100%']
-
-/** Ramp step for a day's %: 0 → none (a miss), (0, 25) → 0 … 100% → 4. */
-function step(pct: number): number {
-  if (pct >= 1) return 4
-  return Math.min(3, Math.floor(pct * 4))
-}
-
-export function MiniMonth({ stats, mondayFirst, ramp, today }: { stats: MonthStats; mondayFirst: boolean; ramp: readonly string[]; today: ISODate }) {
-  const offset = (weekday(stats.days[0].date) - (mondayFirst ? 1 : 0) + 7) % 7
-  return (
-    <Link to={`/habitos/mes/${stats.year}/${stats.month}`} className="block rounded-xl bg-paper p-3 dark:bg-neutral-900">
-      <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-medium capitalize">{monthLabel(stats.year, stats.month).split(' ')[0]}</span>
-        <span className="text-xs text-ink-soft dark:text-neutral-400">{formatPct(stats.total)}</span>
-      </div>
-      <div className="grid grid-cols-7 gap-[3px]">
-        {Array.from({ length: offset }, (_, i) => (
-          <span key={`b${i}`} />
-        ))}
-        {stats.days.map((d) => {
-          const pct = d.ratio.pct
-          const color = !d.future && pct !== null && pct > 0 ? ramp[step(pct)] : undefined
-          return (
-            <span
-              key={d.date}
-              title={`${fmtDate(d.date, false)}: ${d.future ? t('todavía no') : formatPct(d.ratio)}`}
-              aria-label={`${fmtDate(d.date, false)}: ${d.future ? t('todavía no') : formatPct(d.ratio)}`}
-              className={cx(
-                'aspect-square rounded-[3px]',
-                !color && (d.future || pct === null ? 'bg-transparent ring-1 ring-inset ring-line dark:ring-neutral-700' : 'bg-line dark:bg-neutral-700'),
-                d.date === today && 'outline outline-2 outline-offset-1 outline-ink dark:outline-neutral-200',
-              )}
-              style={color ? { background: color } : undefined}
-            />
-          )
-        })}
-      </div>
-    </Link>
-  )
-}
 
 export function YearScreen() {
   const today = useToday()
@@ -66,7 +26,7 @@ export function YearScreen() {
   const logs = useHabitLogs(from, to)
   const linkedDays = useLinkedHabitDays()
   const { weekStartsMonday } = useSettings()
-  const ramp = useChartColors().ramp
+  const amountOf = useMemo(() => buildAmountLookup(logs ?? []), [logs])
 
   const isDone = useMemo(() => buildDoneLookup(logs ?? [], linkedDays ?? {}, habits ?? []), [logs, linkedDays, habits])
   const months = useMemo(
@@ -74,6 +34,8 @@ export function YearScreen() {
     [habits, year, isDone, today],
   )
   const total = useMemo(() => rangeRatio(habits ?? [], from, to, isDone, today), [habits, from, to, isDone, today])
+  // Habits that existed at some point of the year (one-off ones are a single day: no grid).
+  const inYear = (habits ?? []).filter((h) => !isOneOff(h) && h.startDate <= to && (!h.endDate || h.endDate >= from))
   const trend = months.map((m) => ({ label: monthLabel(year, m.month).slice(0, 3), value: m.total.pct }))
 
   return (
@@ -96,22 +58,31 @@ export function YearScreen() {
         <AreaTrend data={trend} kind="primary" max={1} format={(v) => `${Math.round(v * 100)}%`} />
       </Card>
 
-      <Card>
-        <SectionTitle>{t('Día por día')}</SectionTitle>
-        <div className="mb-3 flex items-center gap-1 text-[11px] text-ink-soft dark:text-neutral-400" aria-label={t('Referencia de colores')}>
-          <span className="mr-1">0%</span>
-          <span className="size-3 rounded-[3px] bg-line dark:bg-neutral-700" />
-          {ramp.map((c, i) => (
-            <span key={c} className="size-3 rounded-[3px]" style={{ background: c }} title={BINS[i]} />
-          ))}
-          <span className="ml-1">100%</span>
+      <section className="space-y-3">
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-soft dark:text-neutral-400">{t('Hábito por hábito')}</h2>
+          <HabitGridLegend color={HABIT_COLORS[0]} />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {months.map((m) => (
-            <MiniMonth key={m.month} stats={m} mondayFirst={weekStartsMonday} ramp={ramp} today={today} />
-          ))}
-        </div>
-      </Card>
+        {inYear.length === 0 ? (
+          <Card>
+            <Empty>{t('No hubo hábitos este año.')}</Empty>
+          </Card>
+        ) : (
+          inYear.map((h) => (
+            <HabitYearGrid
+              key={h.id}
+              name={h.emoji ? `${h.name} ${h.emoji}` : h.name}
+              summary={habitSummary(h)}
+              pct={formatPct(habitYearRatio(h, year, today, isDone, logs ?? [], weekStartsMonday))}
+              weeks={yearGrid(h, year, today, isDone, amountOf, weekStartsMonday)}
+              color={habitColor(h, habits ?? [])}
+              today={today}
+              year={year}
+              to={`/habitos/h/${h.id}`}
+            />
+          ))
+        )}
+      </section>
     </div>
   )
 }

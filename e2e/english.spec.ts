@@ -45,7 +45,7 @@ test('English UI follows the device language, demo included', async ({ page }) =
   await expectNoSpanish(page)
   await page.getByRole('link', { name: /Habits/ }).first().click()
   await page.getByRole('link', { name: /Year/ }).click()
-  await expect(page.getByText('Day by day')).toBeVisible()
+  await expect(page.getByText('Habit by habit')).toBeVisible()
   await expectNoSpanish(page)
 
   // Switching the language in Settings reloads the app in Spanish

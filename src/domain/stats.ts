@@ -34,7 +34,7 @@ export interface Consistency {
 }
 
 /** Weeks met / weeks in a range, for weekly goals (the current week counts only if already met). */
-function weeksRatio(habit: HabitLike, logs: readonly HabitLogLike[], from: ISODate, to: ISODate, today: ISODate, mondayFirst: boolean): Ratio {
+export function weeksRatio(habit: HabitLike, logs: readonly HabitLogLike[], from: ISODate, to: ISODate, today: ISODate, mondayFirst: boolean): Ratio {
   const thisWeek = weekStart(today, mondayFirst)
   let done = 0
   let total = 0

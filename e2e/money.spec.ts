@@ -4,6 +4,7 @@ test('finanzas: gastos dictados, cuotas, dólares, presupuesto, fijos y ahorro',
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Seguir sin cuenta' }).click()
 
   // Off by default: no tab until it's turned on.
   await expect(page.getByRole('link', { name: /Finanzas/ })).toHaveCount(0)

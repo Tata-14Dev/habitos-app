@@ -6,6 +6,7 @@ test('modo demo: datos de ejemplo en una base aparte', async ({ page }) => {
 
   // The demo starts from Settings
   await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Seguir sin cuenta' }).click()
   await page.getByRole('button', { name: /Probar la demo/ }).click()
   await expect(page.getByText(/Modo demo: datos de ejemplo/)).toBeVisible()
 

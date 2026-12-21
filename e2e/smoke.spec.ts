@@ -10,6 +10,7 @@ test('flujo básico: ejemplo, plan, ítems, hábitos y dictado', async ({ page }
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
   await page.goto('/')
+  await page.getByRole('button', { name: 'Seguir sin cuenta' }).click()
   await expect(page.getByRole('heading', { name: 'Tu día', exact: true })).toBeVisible()
 
   // Sin datos no hay botones de ejemplo en Hoy, Hábitos ni Planes: están solo en Ajustes

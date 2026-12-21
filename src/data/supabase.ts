@@ -13,3 +13,6 @@ export const supabase: SupabaseClient | null =
     : null
 
 export const syncConfigured = supabase !== null
+
+/** Project URL, only when sync is on (used to look for the saved session). */
+export const supabaseUrl = supabase ? url : undefined

@@ -13,6 +13,7 @@ import { remoteWins } from './merge'
 import { onLocalChange } from './store'
 import { supabase } from './supabase'
 import { COLLECTIONS, type CollectionName, type SyncFields } from './types'
+import { rememberAccount } from './welcome'
 
 export type SyncStatus = 'disabled' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error'
 
@@ -178,6 +179,7 @@ export function syncNow(db: HabitosDB = defaultDb): Promise<void> {
  * if it belongs to nobody (used before signing in), adopt it — it will be pushed.
  */
 async function onSignedIn(session: Session, db: HabitosDB) {
+  rememberAccount()
   const owner = await getMeta<string>(db, 'ownerUserId')
   if (owner && owner !== session.user.id) await clearLocal(db)
   if (owner !== session.user.id) {

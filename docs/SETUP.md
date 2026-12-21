@@ -51,7 +51,11 @@ npm run dev                  # http://localhost:5173
    npx supabase link --project-ref <ref>
    npx supabase db push
    ```
-5. En la app: Ajustes → **Crear cuenta** (mail y contraseña). En el otro dispositivo, **Iniciar sesión** con la misma cuenta.
+   **Para "Olvidé mi contraseña"** hacen falta dos cosas en el panel:
+   - **Authentication → URL Configuration:** en *Site URL*, la dirección de la app (`https://tu-app.vercel.app`); en *Redirect URLs*, `https://tu-app.vercel.app/**` y, para desarrollo, `http://localhost:5173/**`. De fábrica viene `http://localhost:3000` y el enlace del mail no funciona.
+   - **Authentication → Emails → SMTP Settings:** un servidor de mail propio. El que trae Supabase es solo para pruebas: les escribe únicamente a los miembros del proyecto y manda muy pocos mails por hora. Con Gmail: host `smtp.gmail.com`, puerto `465`, usuario tu mail y, como contraseña, una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (requiere verificación en dos pasos).
+   - Opcional, en **Emails → Templates → Reset Password**, el texto en español. Asunto: `Elegí tu contraseña nueva`. Cuerpo: `<p>Pediste cambiar tu contraseña de Hábitos.</p><p><a href="{{ .ConfirmationURL }}">Elegir una contraseña nueva</a></p><p>Si no fuiste vos, ignorá este mail.</p>`
+5. En la app: pantalla de bienvenida o Ajustes → **Crear cuenta** (mail y contraseña). En el otro dispositivo, **Iniciar sesión** con la misma cuenta.
 
 Cómo funciona: todo se guarda primero en el dispositivo (IndexedDB) y se sube cuando hay internet. Si el mismo registro se cambió en dos dispositivos, gana el último cambio.
 

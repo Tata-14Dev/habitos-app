@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { setPalette, type PaletteChoice } from './palette'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { cx } from './components'
 import { DEMO, exitDemo } from '../data/demoFlag'
+import { supabaseUrl, syncConfigured } from '../data/supabase'
+import { hasStoredSession, needsWelcome, skipWelcome, welcomeSkipped } from '../data/welcome'
 import { useSettings, useSyncState } from './hooks'
 import { TodayScreen } from './screens/TodayScreen'
+import { WelcomeScreen } from './screens/WelcomeScreen'
 import { t } from './i18n'
 
 // "Hoy" ships in the main bundle; every other screen (and Recharts, the food dictionary…) is
@@ -34,11 +37,23 @@ const HEALTH_TAB = { to: '/salud', label: t('Salud'), icon: '🍎', end: false }
 const FINANCE_TAB = { to: '/finanzas', label: t('Finanzas'), icon: '💰', end: false }
 
 export default function App() {
+  const signedOut = useSyncState().status === 'signedOut'
+  const [, rerender] = useState(0)
   const { healthEnabled, financeEnabled, palette } = useSettings()
   // The palette is a synced setting: apply it when it arrives (or changes on another device).
   useEffect(() => {
     if (palette) setPalette(palette as PaletteChoice)
   }, [palette])
+  if (needsWelcome({ syncConfigured, signedOut, storedSession: hasStoredSession(supabaseUrl), skipped: welcomeSkipped() })) {
+    return (
+      <WelcomeScreen
+        onSkip={() => {
+          skipWelcome()
+          rerender((n) => n + 1)
+        }}
+      />
+    )
+  }
   // Optional tabs go before Ajustes.
   const tabs = [...TABS.slice(0, 3), ...(healthEnabled ? [HEALTH_TAB] : []), ...(financeEnabled ? [FINANCE_TAB] : []), TABS[3]]
   return (

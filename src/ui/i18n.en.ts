@@ -837,4 +837,24 @@ export const EN: Record<string, string> = {
   'a medias': 'partly',
   'no': 'not done',
   'no tocaba': 'not due',
+
+  // Welcome screen
+  'Te damos la bienvenida': 'Welcome',
+  'Tus hábitos, tus planes de estudio y tus tareas, en un solo lugar.': 'Your habits, study plans and tasks, all in one place.',
+  '¡Hola de nuevo!': 'Welcome back!',
+  'Iniciá sesión para ver tus hábitos, planes y tareas.': 'Sign in to see your habits, plans and tasks.',
+  'Marcalos con un toque y mirá tus rachas y tu año.': 'Check them off with a tap and see your streaks and your year.',
+  'Planes de estudio': 'Study plans',
+  'Decís la fecha del examen y te digo cuánto hacer por día.': 'Give the exam date and get how much to do per day.',
+  'Dictá tu día y se arma la lista sola.': 'Dictate your day and the list writes itself.',
+  'En todos tus dispositivos': 'On all your devices',
+  'Lo que cargás en el celular aparece en la compu.': 'What you log on your phone shows up on your computer.',
+  'Crear mi cuenta': 'Create my account',
+  'Seguir sin cuenta': 'Continue without an account',
+  'Tus datos quedan solo en este dispositivo. Podés crear la cuenta después, desde Ajustes, sin perder nada.':
+    'Your data stays on this device only. You can create the account later, in Settings, without losing anything.',
+  'Mail o contraseña incorrectos.': 'Wrong email or password.',
+  'Ya existe una cuenta con ese mail. Iniciá sesión.': 'There’s already an account with that email. Sign in.',
+  'La contraseña tiene que tener al menos 6 caracteres.': 'The password needs at least 6 characters.',
+  'Sin conexión. Probá de nuevo cuando tengas internet.': 'You’re offline. Try again when you have internet.',
 }

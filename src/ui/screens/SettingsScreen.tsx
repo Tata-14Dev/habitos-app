@@ -4,9 +4,10 @@ import { updateSettings } from '../../data/repo'
 import { DEMO, enterDemo, exitDemo } from '../../data/demoFlag'
 import { loadExample } from '../../data/seed'
 import { syncConfigured } from '../../data/supabase'
-import { signIn, signOut, signUp, syncNow } from '../../data/sync'
+import { signOut, syncNow } from '../../data/sync'
 import { todayISO } from '../../domain/dates'
-import { Button, Card, cx, Field, inputCls, SectionTitle } from '../components'
+import { AccountForm } from '../AccountForm'
+import { Button, Card, SectionTitle } from '../components'
 import { usePendingChanges, useSettings, useSyncState } from '../hooks'
 import { getLangPref, LANG, setLangPref, t, tn, type LangPref } from '../i18n'
 import { getThemePref, setThemePref, type ThemePref } from '../theme'
@@ -209,11 +210,6 @@ function ExamplesCard() {
 function AccountCard() {
   const sync = useSyncState()
   const pending = usePendingChanges()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [mode, setMode] = useState<'in' | 'up'>('in')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
 
   if (!syncConfigured) {
     return (
@@ -276,42 +272,7 @@ function AccountCard() {
       <p className="mb-3 text-sm text-ink-soft dark:text-neutral-400">
         {t('Entrá con la misma cuenta en el teléfono y en la compu para tener todo sincronizado. Solo la primera vez en cada dispositivo, sin mails de confirmación.')}
       </p>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        <Button variant={mode === 'in' ? 'primary' : 'soft'} onClick={() => setMode('in')}>
-          {t('Iniciar sesión')}
-        </Button>
-        <Button variant={mode === 'up' ? 'primary' : 'soft'} onClick={() => setMode('up')}>
-          {t('Crear cuenta')}
-        </Button>
-      </div>
-      <form
-        className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setBusy(true)
-          setError(await (mode === 'in' ? signIn : signUp)(email.trim(), password))
-          setBusy(false)
-        }}
-      >
-        <Field label={t('Mail')}>
-          <input type="email" autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </Field>
-        <Field label={t('Contraseña')} hint={mode === 'up' ? t('Mínimo 6 caracteres. El iPhone te ofrece guardarla en el llavero.') : undefined}>
-          <input
-            type="password"
-            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-            className={inputCls}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-          />
-        </Field>
-        {error && <p className={cx('text-sm text-red-700 dark:text-red-300')}>{error}</p>}
-        <Button type="submit" variant="primary" className="w-full" disabled={busy}>
-          {busy ? '…' : mode === 'in' ? t('Entrar') : t('Crear cuenta')}
-        </Button>
-      </form>
+      <AccountForm />
     </Card>
   )
 }

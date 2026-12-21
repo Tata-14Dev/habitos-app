@@ -10,6 +10,7 @@ async function fakeSupabase(page: Page) {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const exp = Math.floor(Date.now() / 1000) + 3600
   const session = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, exp })}.c2ln`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user }
+  const recoveryHash = `#access_token=${session.access_token}&expires_in=3600&refresh_token=r&token_type=bearer&type=recovery`
   await page.route(`${API}/**`, async (route) => {
     const req = route.request()
     const reply = (status: number, body?: unknown) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) })
@@ -19,11 +20,17 @@ async function fakeSupabase(page: Page) {
     if (path.endsWith('/token')) {
       return req.postDataJSON().password === PASSWORD ? reply(200, session) : reply(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
     }
+    if (path.endsWith('/recover')) return reply(200, {})
+    if (path.endsWith('/user')) {
+      if (req.method() === 'PUT' && req.postDataJSON().password === PASSWORD) return reply(422, { error_code: 'same_password', msg: 'New password should be different from the old password.' })
+      return reply(200, user)
+    }
     if (path.endsWith('/signup')) return reply(200, session)
     if (path.endsWith('/logout')) return reply(204)
     if (path.includes('/rest/v1/')) return reply(200, [])
     return reply(404, {})
   })
+  return { recoveryHash }
 }
 
 const welcome = (page: Page) => page.getByRole('heading', { name: 'Te damos la bienvenida' })
@@ -91,4 +98,50 @@ test('bienvenida: crear cuenta, volver a abrir (también sin conexión) y salir'
   await page.getByLabel('Contraseña').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByText('ana@example.com')).toBeVisible()
+})
+
+test('olvidé mi contraseña: pedir el enlace, elegir una nueva y entrar', async ({ page }) => {
+  const { recoveryHash } = await fakeSupabase(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+  await page.getByRole('button', { name: 'Olvidé mi contraseña' }).click()
+  await page.getByLabel('Mail').fill('ana@example.com')
+  const asked = page.waitForRequest(`${API}/auth/v1/recover**`)
+  await page.getByRole('button', { name: 'Mandame el enlace' }).click()
+  // The mail's link has to come back to this same site.
+  expect(new URL((await asked).url()).searchParams.get('redirect_to')).toBe('http://localhost:4173/')
+  await expect(page.getByRole('status')).toContainText('Si hay una cuenta con ese mail')
+  await page.screenshot({ path: 'test-results/recuperar.png', fullPage: true })
+
+  // The link: nothing is signed in until the password is saved, and the keys leave the address bar.
+  await page.goto('about:blank')
+  await page.goto('/' + recoveryHash)
+  await expect(page.getByRole('heading', { name: 'Elegí tu contraseña nueva' })).toBeVisible()
+  expect(page.url()).toBe('http://localhost:4173/')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('-auth-token')))).toEqual([])
+  await page.getByLabel('Contraseña nueva').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Esa ya era tu contraseña. Elegí otra.')
+  await page.screenshot({ path: 'test-results/contrasena-nueva.png', fullPage: true })
+  await page.getByLabel('Contraseña nueva').fill('nueva-clave')
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Tu día', exact: true })).toBeVisible()
+  await page.goto('/ajustes')
+  await expect(page.getByText('ana@example.com')).toBeVisible()
+})
+
+test('olvidé mi contraseña: un enlace vencido ofrece pedir otro', async ({ page }) => {
+  await page.goto('/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')
+  await expect(page.getByRole('heading', { name: 'El enlace no sirve más' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mandame el enlace' })).toBeVisible()
+  await page.getByRole('button', { name: 'Volver a la app' }).click()
+  await expect(welcome(page)).toBeVisible()
+})
+
+test('bienvenida: probar la demo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Probar la demo/ }).click()
+  await expect(page.getByText(/Modo demo: datos de ejemplo/)).toBeVisible()
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(welcome(page)).toBeVisible()
 })

@@ -10,6 +10,8 @@ function readFlag(): boolean {
     if (typeof window === 'undefined') return false
     const url = new URL(window.location.href)
     const param = url.searchParams.get('demo')
+    // A password recovery link is about the real account: it leaves the demo.
+    if (/[#&]type=recovery\b/.test(url.hash)) localStorage.removeItem(KEY)
     if (param !== null) {
       if (param === '0') localStorage.removeItem(KEY)
       else localStorage.setItem(KEY, '1')

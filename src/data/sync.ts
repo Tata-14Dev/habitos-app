@@ -13,6 +13,7 @@ import { remoteWins } from './merge'
 import { onLocalChange } from './store'
 import { supabase } from './supabase'
 import { COLLECTIONS, type CollectionName, type SyncFields } from './types'
+import type { RecoveryLink } from './recovery'
 import { rememberAccount } from './welcome'
 
 export type SyncStatus = 'disabled' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error'
@@ -281,6 +282,26 @@ export async function signUp(email: string, password: string): Promise<string | 
     return 'La cuenta se creó pero Supabase pide confirmar el mail. Desactivá "Confirm email" en Authentication → Providers → Email y volvé a entrar.'
   }
   return null
+}
+
+/** Mails a link to choose a new password. The link opens the app: see recovery.ts. */
+export async function requestPasswordReset(email: string): Promise<string | null> {
+  if (!supabase) return 'La sincronización no está configurada.'
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/` })
+  if (!error) return null
+  if (error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') return 'Se pidieron muchos mails seguidos. Esperá un rato y probá de nuevo.'
+  if (/fetch|network/i.test(error.message)) return translateAuthError(error.message)
+  return 'No se pudo mandar el mail. Probá de nuevo más tarde.'
+}
+
+/** Saves the new password with the link's keys and leaves the person signed in. */
+export async function setNewPassword(link: Extract<RecoveryLink, { kind: 'link' }>, password: string): Promise<string | null> {
+  if (!supabase) return 'La sincronización no está configurada.'
+  const session = await supabase.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken })
+  if (session.error) return /fetch|network/i.test(session.error.message) ? translateAuthError(session.error.message) : 'El enlace venció o ya se usó. Pedí uno nuevo.'
+  const { error } = await supabase.auth.updateUser({ password })
+  if (!error) return null
+  return error.code === 'same_password' ? 'Esa ya era tu contraseña. Elegí otra.' : translateAuthError(error.message)
 }
 
 /** Signs out and wipes this device's local copy (everything is already on the server). */

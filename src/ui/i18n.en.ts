@@ -857,4 +857,24 @@ export const EN: Record<string, string> = {
   'Ya existe una cuenta con ese mail. Iniciá sesión.': 'There’s already an account with that email. Sign in.',
   'La contraseña tiene que tener al menos 6 caracteres.': 'The password needs at least 6 characters.',
   'Sin conexión. Probá de nuevo cuando tengas internet.': 'You’re offline. Try again when you have internet.',
+
+  // Password recovery
+  'Olvidé mi contraseña': 'I forgot my password',
+  'Recuperar la contraseña': 'Recover your password',
+  'Poné el mail de tu cuenta y te mando un enlace para elegir una contraseña nueva.': 'Enter your account’s email and you’ll get a link to choose a new password.',
+  'Mandame el enlace': 'Send me the link',
+  'Volver a iniciar sesión': 'Back to sign in',
+  '📬 Si hay una cuenta con ese mail, te llega un enlace en unos minutos. Fijate también en spam.': '📬 If there’s an account with that email, a link will arrive in a few minutes. Check spam too.',
+  'Elegí tu contraseña nueva': 'Choose your new password',
+  'Contraseña nueva': 'New password',
+  'Guardar y entrar': 'Save and sign in',
+  '¿Usás la app instalada en el celular? El enlace se abre en el navegador: después entrá en la app con la contraseña nueva.':
+    'Using the app installed on your phone? The link opens in the browser: afterwards, sign in to the app with the new password.',
+  'El enlace no sirve más': 'This link no longer works',
+  'Venció o ya se usó. Pedí otro y abrí el último que te llegue.': 'It expired or was already used. Ask for another one and open the latest you get.',
+  'Volver a la app': 'Back to the app',
+  'Esa ya era tu contraseña. Elegí otra.': 'That was already your password. Choose another one.',
+  'El enlace venció o ya se usó. Pedí uno nuevo.': 'The link expired or was already used. Ask for a new one.',
+  'Se pidieron muchos mails seguidos. Esperá un rato y probá de nuevo.': 'Too many emails requested in a row. Wait a while and try again.',
+  'No se pudo mandar el mail. Probá de nuevo más tarde.': 'The email couldn’t be sent. Try again later.',
 }

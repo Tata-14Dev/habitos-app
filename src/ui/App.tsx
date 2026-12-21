@@ -3,9 +3,11 @@ import { setPalette, type PaletteChoice } from './palette'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { cx } from './components'
 import { DEMO, exitDemo } from '../data/demoFlag'
+import { finishRecovery, recoveryLink } from '../data/recovery'
 import { supabaseUrl, syncConfigured } from '../data/supabase'
 import { hasStoredSession, needsWelcome, skipWelcome, welcomeSkipped } from '../data/welcome'
 import { useSettings, useSyncState } from './hooks'
+import { NewPasswordScreen } from './screens/NewPasswordScreen'
 import { TodayScreen } from './screens/TodayScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { t } from './i18n'
@@ -44,6 +46,18 @@ export default function App() {
   useEffect(() => {
     if (palette) setPalette(palette as PaletteChoice)
   }, [palette])
+  const recovery = syncConfigured ? recoveryLink() : null
+  if (recovery) {
+    return (
+      <NewPasswordScreen
+        link={recovery}
+        onDone={() => {
+          finishRecovery()
+          rerender((n) => n + 1)
+        }}
+      />
+    )
+  }
   if (needsWelcome({ syncConfigured, signedOut, storedSession: hasStoredSession(supabaseUrl), skipped: welcomeSkipped() })) {
     return (
       <WelcomeScreen

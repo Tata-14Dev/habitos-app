@@ -2,6 +2,7 @@
  * First thing a visitor without a session sees (see data/welcome.ts): what the app does and the
  * sign in / sign up form, so nobody has to guess that it lives in Ajustes.
  */
+import { enterDemo } from '../../data/demoFlag'
 import { hadAccount } from '../../data/welcome'
 import { AccountForm } from '../AccountForm'
 import { Button, Card } from '../components'
@@ -20,7 +21,7 @@ export function WelcomeScreen({ onSkip }: { onSkip: () => void }) {
     <main className="mx-auto min-h-dvh max-w-xl space-y-6 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
       <header className="text-center">
         <img src="/pwa-192x192.png" alt="" className="mx-auto size-16 rounded-2xl shadow-sm" />
-        <h1 className="mx-auto mt-4 text-3xl font-semibold text-brand">{returning ? t('¡Hola de nuevo!') : t('Te damos la bienvenida')}</h1>
+        <h1 className="mx-auto mt-4 pb-1 text-3xl font-semibold text-brand">{returning ? t('¡Hola de nuevo!') : t('Te damos la bienvenida')}</h1>
         <p className="mt-2 text-ink-soft dark:text-neutral-400">
           {returning ? t('Iniciá sesión para ver tus hábitos, planes y tareas.') : t('Tus hábitos, tus planes de estudio y tus tareas, en un solo lugar.')}
         </p>
@@ -50,6 +51,11 @@ export function WelcomeScreen({ onSkip }: { onSkip: () => void }) {
         <p className="text-xs text-ink-soft dark:text-neutral-400">
           {t('Tus datos quedan solo en este dispositivo. Podés crear la cuenta después, desde Ajustes, sin perder nada.')}
         </p>
+        {!returning && (
+          <Button variant="ghost" className="mt-3 text-sm underline" onClick={enterDemo}>
+            {t('🧪 Probar la demo')}
+          </Button>
+        )}
       </div>
     </main>
   )

@@ -59,6 +59,11 @@ export function isHabitActive(habit: HabitLike, date: ISODate): boolean {
   return true
 }
 
+/** Its end date already passed: it goes to "Terminados" instead of the habit list. */
+export function isHabitFinished(habit: Pick<HabitLike, 'endDate'>, today: ISODate): boolean {
+  return !!habit.endDate && compareISO(habit.endDate, today) < 0
+}
+
 export function activeHabits<H extends HabitLike>(habits: readonly H[], date: ISODate): H[] {
   return habits.filter((h) => isHabitActive(h, date))
 }

@@ -6,6 +6,7 @@ import {
   formatPct,
   habitStreaks,
   isHabitActive,
+  isHabitFinished,
   linkedHabitDays,
   mentalState,
   monthStats,
@@ -17,6 +18,14 @@ import {
 
 const habit = (id: string, startDate: ISODate, endDate?: ISODate): HabitLike => ({ id, startDate, endDate })
 const logsFor = (habitId: string, dates: ISODate[]): HabitLogLike[] => dates.map((date) => ({ habitId, date, done: true }))
+
+describe('isHabitFinished', () => {
+  it('is finished only once the end date has passed', () => {
+    expect(isHabitFinished({}, '2026-12-28')).toBe(false)
+    expect(isHabitFinished({ endDate: '2026-12-28' }, '2026-12-28')).toBe(false)
+    expect(isHabitFinished({ endDate: '2026-12-27' }, '2026-12-28')).toBe(true)
+  })
+})
 
 describe('isHabitActive', () => {
   it('respeta desde y hasta, ambos inclusive', () => {

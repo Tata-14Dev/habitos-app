@@ -9,6 +9,7 @@ import { buildBaseline, projectSchedule } from '../domain/schedule'
 import { parseDictation, tasksToCarry } from '../domain/tasks'
 import { addDays } from '../domain/dates'
 import { addPause, endPause } from '../domain/habits'
+import type { CompletionChange } from '../domain/completion'
 import { addMonths, dueRecurring, monthOf, SAVING_CATEGORY, type Currency, type ParsedMovement, type YearMonth } from '../domain/money'
 import { db } from './db'
 import { newId, nowStamp, store } from './store'
@@ -145,6 +146,14 @@ export async function createPlan(input: PlanInput): Promise<Plan> {
 
 export async function updatePlan(id: string, changes: Partial<Plan>) {
   await store.patch('plans', id, changes)
+}
+
+/** Marks a plan completed (or reopens it) and moves its linked habit's end date along. */
+export async function applyPlanCompletion(planId: string, change: CompletionChange) {
+  await db.transaction('rw', [db.plans, db.habits, db.outbox], async () => {
+    await store.patch('plans', planId, change.plan)
+    if (change.habit) await store.patch('habits', change.habit.id, { endDate: change.habit.endDate })
+  })
 }
 
 export async function deletePlan(id: string) {

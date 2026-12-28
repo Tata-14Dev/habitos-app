@@ -128,7 +128,7 @@ export function TodayScreen() {
         </Suspense>
       )}
 
-      {(plans ?? []).map((p) =>
+      {(plans ?? []).filter((p) => !p.completedOn).map((p) =>
         p.kind === 'amount' ? <AmountToday key={p.id} plan={p} today={today} /> : <PlanToday key={p.id} plan={p} today={today} />,
       )}
 

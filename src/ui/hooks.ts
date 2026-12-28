@@ -76,7 +76,7 @@ export function usePlanLogs(planId: string | undefined) {
 export function useLinkedHabitDays(): Record<string, Set<ISODate>> | undefined {
   const plans = usePlans()
   const items = useAllPlanItems()
-  const logs = useLiveQuery(async () => alive(await db.planLogs.toArray()), [])
+  const logs = useAllPlanLogs()
   return useMemo(() => {
     if (!plans || !items || !logs) return undefined
     const derived: Record<string, Set<ISODate>> = {}
@@ -89,6 +89,11 @@ export function useLinkedHabitDays(): Record<string, Set<ISODate>> | undefined {
     }
     return derived
   }, [plans, items, logs])
+}
+
+/** All amount-plan logs (any plan). */
+export function useAllPlanLogs() {
+  return useLiveQuery(async () => alive(await db.planLogs.toArray()), [])
 }
 
 /** All plan items (any plan) — used for linked habits. */

@@ -279,3 +279,47 @@ test('la lista se carga pegada o desde Excel, CSV, Word o PDF (con tablas)', asy
   await page.screenshot({ path: 'test-results/lista-pegada-excel.png', fullPage: true })
   expect(errors).toEqual([])
 })
+
+test('plan terminado: pasa a Completados, su hábito deja de aparecer y se reabre al desmarcar', async ({ page }) => {
+  await page.clock.install({ time: new Date(`${iso(inDays(0))}T12:00:00-03:00`) })
+  await page.goto('/?demo=1')
+  await page.getByRole('link', { name: /Planes/ }).click()
+  await page.getByRole('button', { name: '+ Nuevo' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill('Curso corto')
+  await page.getByLabel('¿Cuántos en total?').fill('2')
+  await page.getByRole('button', { name: 'Crear plan' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Curso corto' })).toBeVisible()
+
+  await page.getByRole('checkbox', { name: 'Ítem 1', exact: true }).first().click()
+  await expect(page.getByText('🏆 ¡Plan completado!')).toHaveCount(0)
+  await page.getByRole('checkbox', { name: 'Ítem 2', exact: true }).first().click()
+  await expect(page.getByText('🏆 ¡Plan completado!')).toBeVisible()
+
+  await page.getByRole('link', { name: /Planes/ }).click()
+  const completed = page.locator('section', { hasText: '🏆 Completados' })
+  await expect(completed.getByRole('link', { name: /Curso corto/ })).toContainText('Terminado el')
+  await page.screenshot({ path: 'test-results/planes-completados.png', fullPage: true })
+
+  // The plan's card leaves "Hoy" right away; its habit still shows today (done) and is gone from tomorrow.
+  await page.getByRole('link', { name: /Hoy/ }).click()
+  await expect(page.getByText('Estudiar Curso corto')).toBeVisible()
+  await page.clock.fastForward('24:00:00')
+  await page.getByRole('link', { name: /Hábitos/ }).click()
+  await page.getByRole('link', { name: /Hoy/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu día' })).toBeVisible()
+  await expect(page.getByText('Estudiar Curso corto')).toHaveCount(0)
+
+  await page.getByRole('link', { name: /Hábitos/ }).click()
+  const finished = page.locator('section', { hasText: '🏁 Terminados' })
+  await expect(finished.getByRole('link', { name: /Estudiar Curso corto/ })).toContainText('completaste Curso corto')
+  await page.screenshot({ path: 'test-results/habitos-terminados.png', fullPage: true })
+
+  // Unchecking an item puts the plan back in progress and the habit back in the list.
+  await page.getByRole('link', { name: /Planes/ }).click()
+  await completed.getByRole('link', { name: /Curso corto/ }).click()
+  await page.getByRole('checkbox', { name: 'Ítem 2', exact: true }).first().click()
+  await expect(page.getByText('🏆 ¡Plan completado!')).toHaveCount(0)
+  await page.getByRole('link', { name: /Hábitos/ }).click()
+  await expect(page.locator('section', { hasText: '🏁 Terminados' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Estudiar Curso corto/ })).toBeVisible()
+})

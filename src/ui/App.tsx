@@ -8,6 +8,7 @@ import { supabaseUrl, syncConfigured } from '../data/supabase'
 import { hasStoredSession, needsWelcome, skipWelcome, welcomeSkipped } from '../data/welcome'
 import { useSettings, useSyncState } from './hooks'
 import { NewPasswordScreen } from './screens/NewPasswordScreen'
+import { PlanCompletion } from './PlanCompletion'
 import { TodayScreen } from './screens/TodayScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { t } from './i18n'
@@ -75,6 +76,7 @@ export default function App() {
       <div className="mx-auto min-h-dvh max-w-xl px-4 pb-28 pt-[max(0.5rem,env(safe-area-inset-top))]">
         {DEMO && <DemoBanner />}
         <SyncBadge />
+        <PlanCompletion />
         <Suspense fallback={<p className="py-16 text-center text-ink-soft dark:text-neutral-400">{t('Cargando…')}</p>}>
         <Routes>
           <Route path="/" element={<TodayScreen />} />

@@ -3,18 +3,23 @@ import { Link, useNavigate } from 'react-router-dom'
 import { createPlan } from '../../data/repo'
 import type { Plan } from '../../data/types'
 import { unitFor } from '../../domain/units'
+import { daysBeforeDeadline } from '../../domain/completion'
+import { formatAmount } from '../../domain/progress'
 import { Button, Card, Empty, ProgressBar, SectionTitle, Sheet } from '../components'
 import { usePlanItems, usePlans, useToday } from '../hooks'
 import { usePlanModel } from '../usePlanModel'
 import { AmountSummary } from './AmountPlan'
 import { CurrentLine } from './CurrentLine'
 import { PlanForm } from './PlanForm'
-import { fmtDate, standingText } from '../format'
+import { finishedText, fmtDate, standingText } from '../format'
 import { t } from '../i18n'
 
 export function PlansScreen() {
   const plans = usePlans()
   const [creating, setCreating] = useState(false)
+  const active = (plans ?? []).filter((p) => !p.completedOn)
+  // Most recently finished first.
+  const completed = (plans ?? []).filter((p) => p.completedOn).sort((a, b) => b.completedOn!.localeCompare(a.completedOn!))
   const navigate = useNavigate()
 
   return (
@@ -26,12 +31,23 @@ export function PlansScreen() {
         </Button>
       </header>
 
-      {!plans?.length ? (
-        <Card>
-          <Empty>{t('Todavía no tenés planes.')}</Empty>
-        </Card>
+      {active.length ? (
+        active.map((p) => <PlanCard key={p.id} plan={p} />)
       ) : (
-        plans.map((p) => <PlanCard key={p.id} plan={p} />)
+        <Card>
+          <Empty>{completed.length ? t('No tenés planes en curso.') : t('Todavía no tenés planes.')}</Empty>
+        </Card>
+      )}
+
+      {completed.length > 0 && (
+        <Card>
+          <SectionTitle right={<span className="text-sm">{completed.length}</span>}>{t('🏆 Completados')}</SectionTitle>
+          <ul className="space-y-2">
+            {completed.map((p) => (
+              <CompletedPlan key={p.id} plan={p} />
+            ))}
+          </ul>
+        </Card>
       )}
 
       <Sheet open={creating} onClose={() => setCreating(false)} title={t('Nuevo plan')}>
@@ -74,5 +90,29 @@ function ItemsSummary({ plan, today }: { plan: Plan; today: string }) {
         <ProgressBar value={model?.total ? model.doneCount / model.total : null} />
         {items && <CurrentLine items={items} />}
     </>
+  )
+}
+
+/** A finished plan in "Completados": when, how much, and how it went against the deadline. */
+function CompletedPlan({ plan }: { plan: Plan }) {
+  const isAmount = plan.kind === 'amount'
+  const items = usePlanItems(isAmount ? undefined : plan.id)
+  const total = isAmount ? (plan.target ?? 0) : (items?.length ?? 0)
+  const amount = isAmount ? formatAmount(total, plan.unit) : `${total} ${unitFor(total, plan.unit ?? t('ítems'))}`
+  return (
+    <li>
+      <Link to={`/planes/${plan.id}`} className="flex items-center gap-3 rounded-xl bg-paper px-3 py-2.5 dark:bg-neutral-900">
+        <span className="text-2xl" aria-hidden>
+          🏆
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{plan.name}</span>
+          <span className="block text-xs text-ink-soft dark:text-neutral-400">
+            {t('Terminado el {date}', { date: fmtDate(plan.completedOn!) })} · {amount}
+          </span>
+          <span className="block text-xs text-ink-soft dark:text-neutral-400">{finishedText(daysBeforeDeadline(plan.completedOn!, plan.deadline))}</span>
+        </span>
+      </Link>
+    </li>
   )
 }

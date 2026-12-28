@@ -46,6 +46,13 @@ export function marginText(days: number): string {
   return days > 0 ? tn(n, '✅ Te sobra 1 día', '✅ Te sobran {n} días') : tn(n, '⚠️ Te pasás 1 día', '⚠️ Te pasás {n} días')
 }
 
+/** How a finished plan went against its deadline. */
+export function finishedText(daysEarly: number): string {
+  if (daysEarly === 0) return t('Justo el día límite')
+  const n = Math.abs(daysEarly)
+  return daysEarly > 0 ? tn(n, '1 día antes del límite', '{n} días antes del límite') : tn(n, '1 día después del límite', '{n} días después del límite')
+}
+
 /** "hoy" / "mañana" / "ayer" / "lunes 30/11" (es) · "tomorrow" / "Monday, Nov 30" (en). */
 export function relativeDay(iso: ISODate, today: ISODate): string {
   const d = diffDays(iso, today)

@@ -5,6 +5,7 @@ import {
   buildDoneLookup,
   habitStreaks,
   isHabitActive,
+  isHabitFinished,
   isHabitPaused,
   isOneOff,
   isWeeklyGoal,
@@ -18,7 +19,7 @@ import type { Habit } from '../../data/types'
 import { Button, Card, cx, Empty, Field, inputCls, MoreOptions, SectionTitle, Sheet } from '../components'
 import { WEEKDAY_NAMES, fmtDate } from '../format'
 import { habitSummary, TIME_OF_DAY } from '../habitText'
-import { useAllHabitLogs, useHabits, useLinkedHabitDays, useSettings, useToday } from '../hooks'
+import { useAllHabitLogs, useHabits, useLinkedHabitDays, usePlans, useSettings, useToday } from '../hooks'
 import { SortableList } from '../Sortable'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
@@ -31,8 +32,12 @@ export function HabitsScreen() {
   const [editing, setEditing] = useState<Partial<Habit> | null>(null)
   const { year, month } = yearMonth(today)
 
+  const plans = usePlans()
   const linkedDays = useLinkedHabitDays()
   const isDone = useMemo(() => buildDoneLookup(logs ?? [], linkedDays ?? {}, habits ?? []), [logs, linkedDays, habits])
+  const current = (habits ?? []).filter((h) => !isHabitFinished(h, today))
+  // Most recently ended first.
+  const finished = (habits ?? []).filter((h) => isHabitFinished(h, today)).sort((a, b) => b.endDate!.localeCompare(a.endDate!))
 
   return (
     <div className="space-y-5">
@@ -55,11 +60,11 @@ export function HabitsScreen() {
         <SectionTitle right={<Button variant="primary" onClick={() => setEditing({ startDate: today })}>{t('+ Nuevo')}</Button>}>
           {t('Mis hábitos')}
         </SectionTitle>
-        {!habits?.length ? (
-          <Empty>{t('Todavía no cargaste hábitos.')}</Empty>
+        {!current.length ? (
+          <Empty>{finished.length ? t('No tenés hábitos en curso.') : t('Todavía no cargaste hábitos.')}</Empty>
         ) : (
           <SortableList
-            items={habits}
+            items={current}
             onReorder={(ids) => void reorderHabits(ids)}
             className="divide-y divide-line dark:divide-neutral-700"
             render={(h, handle) => {
@@ -97,6 +102,35 @@ export function HabitsScreen() {
           />
         )}
       </Card>
+
+      {finished.length > 0 && (
+        <Card>
+          <SectionTitle right={<span className="text-sm">{finished.length}</span>}>{t('🏁 Terminados')}</SectionTitle>
+          <ul className="divide-y divide-line dark:divide-neutral-700">
+            {finished.map((h) => {
+              const plan = plans?.find((p) => p.linkedHabitId === h.id && p.completedOn)
+              const s = isWeeklyGoal(h) ? weeklyStreaks(h, logs ?? [], today, weekStartsMonday) : habitStreaks(h, isDone, today)
+              return (
+                <li key={h.id}>
+                  <Link to={`/habitos/h/${h.id}`} className="flex items-center gap-2 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="text-base">
+                        {h.emoji && <span className="mr-1">{h.emoji}</span>}
+                        {h.name}
+                      </span>
+                      <span className="block text-xs text-ink-soft dark:text-neutral-400">
+                        {t('Terminó el {date}', { date: fmtDate(h.endDate!) })}
+                        {plan && ' · ' + t('🏆 completaste {name}', { name: plan.name })}
+                      </span>
+                    </span>
+                    {!isOneOff(h) && <span className="text-right text-xs text-ink-soft dark:text-neutral-400">{t('mejor {n}', { n: s.best })}</span>}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? t('Editar hábito') : t('Nuevo hábito')}>
         {editing && <HabitForm habit={editing} onDone={() => setEditing(null)} />}

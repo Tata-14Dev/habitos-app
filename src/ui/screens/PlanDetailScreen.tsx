@@ -30,7 +30,8 @@ import { CurrentLine } from './CurrentLine'
 import { PlanForm } from './PlanForm'
 import { PlanPaceCard } from './PlanPace'
 import { FileTextButton, ListPreview } from './ListImport'
-import { fmtDate, marginText, standingText } from '../format'
+import { finishedText, fmtDate, marginText, standingText } from '../format'
+import { daysBeforeDeadline } from '../../domain/completion'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t, tn } from '../i18n'
 
@@ -69,6 +70,16 @@ export function PlanDetailScreen() {
         </div>
         <Button onClick={() => setEditing(true)}>{t('Editar')}</Button>
       </header>
+
+      {plan.completedOn && (
+        <Card className="border border-primary/40">
+          <p className="text-lg font-semibold">{t('🏆 ¡Plan completado!')}</p>
+          <p className="text-sm text-ink-soft dark:text-neutral-400">
+            {t('Lo terminaste el {date}', { date: fmtDate(plan.completedOn) })} · {finishedText(daysBeforeDeadline(plan.completedOn, plan.deadline))}
+          </p>
+          <p className="mt-1 text-sm text-ink-soft dark:text-neutral-400">{t('Está en Completados y ya no aparece en Hoy. Si desmarcás algo, vuelve a estar en curso.')}</p>
+        </Card>
+      )}
 
       {isAmount ? (
         <>

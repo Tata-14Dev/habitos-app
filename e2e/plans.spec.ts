@@ -316,6 +316,14 @@ test('plan terminado: sale de Hoy y de Hábitos junto con su hábito, y vuelve a
   await expect(page.getByText('Estudiar Curso corto')).toHaveCount(0)
   await expect(page.locator('section', { hasText: '🏁 Terminados' })).toHaveCount(0)
 
+  // The month recap shows when it ended; the next month doesn't list it anymore.
+  await page.getByRole('link', { name: /Mes/ }).click()
+  await expect(page.getByRole('row', { name: /Estudiar Curso corto/ }).getByRole('rowheader')).toContainText('terminó el')
+  await page.screenshot({ path: 'test-results/mes-habito-terminado.png', fullPage: true })
+  await page.getByRole('link', { name: 'Mes siguiente' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText('Estudiar Curso corto')).toHaveCount(0)
+
   // Unchecking an item puts the plan back in progress, with its habit.
   await page.getByRole('link', { name: /Planes/ }).click()
   await completed.getByRole('link', { name: /Curso corto/ }).click()

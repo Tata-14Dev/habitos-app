@@ -891,4 +891,7 @@ export const EN: Record<string, string> = {
   'No tenés hábitos en curso.': 'You have no habits in progress.',
   '🏁 Terminados': '🏁 Finished',
   'Terminó el {date}': 'Ended on {date}',
+  'del {from} al {to}': '{from} to {to}',
+  'terminó el {date}': 'ended {date}',
+  'empezó el {date}': 'started {date}',
 }

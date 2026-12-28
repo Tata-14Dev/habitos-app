@@ -21,6 +21,13 @@ export function weekdaysLabel(days: readonly number[]): string {
 }
 
 /** "Todos los días · mañana", "Lun y mié", "25/11", "5 h por semana", "3 veces por semana". */
+/** When it ran: "del 08/12 al 15/12" or "desde 08/12" (still going). */
+export function habitSpan(h: { startDate: string; endDate?: string }): string {
+  return h.endDate
+    ? t('del {from} al {to}', { from: fmtDate(h.startDate, false), to: fmtDate(h.endDate, false) })
+    : t('desde {date}', { date: fmtDate(h.startDate, false) })
+}
+
 export function habitSummary(h: HabitLike & { timeOfDay?: TimeOfDay }): string {
   const moment = h.timeOfDay ? TIME_OF_DAY.find((x) => x.key === h.timeOfDay)!.label.toLowerCase() : null
   const withMoment = (s: string) => (moment ? `${s} · ${moment}` : s)

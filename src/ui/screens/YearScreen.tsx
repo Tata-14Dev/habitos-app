@@ -12,7 +12,7 @@ import { habitYearRatio, yearGrid } from '../../domain/habitGrid'
 import { buildAmountLookup, buildDoneLookup, formatPct, isOneOff, monthStats, rangeRatio } from '../../domain/habits'
 import { Card, Empty, SectionTitle } from '../components'
 import { monthLabel } from '../format'
-import { habitSummary } from '../habitText'
+import { habitSpan, habitSummary } from '../habitText'
 import { useHabitLogs, useHabits, useLinkedHabitDays, useSettings, useToday } from '../hooks'
 import { t } from '../i18n'
 
@@ -72,7 +72,7 @@ export function YearScreen() {
             <HabitYearGrid
               key={h.id}
               name={h.emoji ? `${h.name} ${h.emoji}` : h.name}
-              summary={habitSummary(h)}
+              summary={`${habitSummary(h)} · ${habitSpan(h)}`}
               pct={formatPct(habitYearRatio(h, year, today, isDone, logs ?? [], weekStartsMonday))}
               weeks={yearGrid(h, year, today, isDone, amountOf, weekStartsMonday)}
               color={habitColor(h, habits ?? [])}

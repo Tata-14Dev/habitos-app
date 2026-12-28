@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { monthRange, weekday, yearMonth } from '../../domain/dates'
-import { buildAmountLookup, buildDoneLookup, formatPct, isHabitActive, isHabitScheduled, isWeeklyGoal, mentalState, monthStats } from '../../domain/habits'
+import { buildAmountLookup, buildDoneLookup, formatPct, isHabitActive, isHabitScheduled, isOneOff, isWeeklyGoal, mentalState, monthStats } from '../../domain/habits'
 import { formatAmount } from '../../domain/progress'
 import { setHabitAmount, setHabitDone } from '../../data/repo'
 import { AreaTrend } from '../../charts/AreaTrend'
@@ -93,6 +93,11 @@ export function MonthScreen() {
                   <tr key={h.id}>
                     <th className="sticky left-0 z-10 max-w-32 truncate bg-white p-2 text-left font-normal dark:bg-neutral-800">
                       {h.emoji} {h.name}
+                      {!isOneOff(h) && (h.startDate >= from || (h.endDate && h.endDate <= to)) && (
+                        <span className="block text-[10px] text-ink-soft dark:text-neutral-400">
+                          {h.endDate && h.endDate <= to ? t('terminó el {date}', { date: fmtDate(h.endDate, false) }) : t('empezó el {date}', { date: fmtDate(h.startDate, false) })}
+                        </span>
+                      )}
                     </th>
                     {stats.days.map((d) => {
                       // Weekly goals can be logged any day; other habits only on the days they're due.

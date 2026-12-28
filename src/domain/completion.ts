@@ -58,6 +58,18 @@ export function completionChange(
   }
 }
 
+/**
+ * The habit a plan created ("Estudiar …") goes away with the plan: once the plan is completed it no
+ * longer shows in Hoy, Hábitos or the shortcuts (its history stays in the stats).
+ */
+export function withoutCompletedPlanHabits<H extends { id: string }>(
+  habits: readonly H[],
+  plans: readonly { linkedHabitId?: string; completedOn?: ISODate }[],
+): H[] {
+  const hidden = new Set(plans.filter((p) => p.completedOn && p.linkedHabitId).map((p) => p.linkedHabitId))
+  return habits.filter((h) => !hidden.has(h.id))
+}
+
 /** Days between finishing and the deadline: positive = early, negative = late. */
 export function daysBeforeDeadline(completedOn: ISODate, deadline: ISODate): number {
   return diffDays(deadline, completedOn)

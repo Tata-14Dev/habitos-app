@@ -7,7 +7,7 @@ import { addTasksFromText, carryOverTasks, deleteTask, setItemDone, setMood, upd
 import type { Plan, PlanItem, Task } from '../../data/types'
 import { Button, Card, Check, cx, Empty, inputCls, PendingNotice, ProgressBar, Scale, SectionTitle } from '../components'
 import { fmtDate, longDay, relativeDay, standingText } from '../format'
-import { useDayMoods, useHabitLogs, useHabits, usePlanItems, usePlans, useSettings, useTasks, useToday, useLinkedHabitDays, useUpcomingTasks } from '../hooks'
+import { useDayMoods, useHabitLogs, useCurrentHabits, usePlanItems, usePlans, useSettings, useTasks, useToday, useLinkedHabitDays, useUpcomingTasks } from '../hooks'
 import { NewAchievementCard } from '../achievements'
 import { t, tn } from '../i18n'
 import { usePlanModel } from '../usePlanModel'
@@ -22,7 +22,7 @@ const FinanceTodayCard = lazy(() => import('./FinanceScreen').then((m) => ({ def
 
 export function TodayScreen() {
   const today = useToday()
-  const habits = useHabits()
+  const habits = useCurrentHabits()
   const { weekStartsMonday, healthEnabled, financeEnabled } = useSettings()
   const week = weekStart(today, weekStartsMonday)
   const logs = useHabitLogs(week, addDays(week, 6))

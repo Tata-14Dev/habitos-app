@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completionChange, daysBeforeDeadline } from './completion'
+import { completionChange, daysBeforeDeadline, withoutCompletedPlanHabits } from './completion'
 
 const today = '2026-12-28'
 const done = (on: string | null) => ({ on, progress: 1 })
@@ -65,6 +65,14 @@ describe('completionChange', () => {
       plan: { completedOn: '2026-12-12', habitEndBefore: undefined },
       habit: { id: 'h', endDate: '2026-12-12' },
     })
+  })
+})
+
+describe('withoutCompletedPlanHabits', () => {
+  it('hides only the habits of completed plans', () => {
+    const habits = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    const plans = [{ linkedHabitId: 'a', completedOn: '2026-12-28' }, { linkedHabitId: 'b' }, { completedOn: '2026-12-01' }]
+    expect(withoutCompletedPlanHabits(habits, plans).map((h) => h.id)).toEqual(['b', 'c'])
   })
 })
 

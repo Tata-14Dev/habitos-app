@@ -280,8 +280,7 @@ test('la lista se carga pegada o desde Excel, CSV, Word o PDF (con tablas)', asy
   expect(errors).toEqual([])
 })
 
-test('plan terminado: pasa a Completados, su hábito deja de aparecer y se reabre al desmarcar', async ({ page }) => {
-  await page.clock.install({ time: new Date(`${iso(inDays(0))}T12:00:00-03:00`) })
+test('plan terminado: sale de Hoy y de Hábitos junto con su hábito, y vuelve al desmarcar', async ({ page }) => {
   await page.goto('/?demo=1')
   await page.getByRole('link', { name: /Planes/ }).click()
   await page.getByRole('button', { name: '+ Nuevo' }).click()
@@ -289,6 +288,13 @@ test('plan terminado: pasa a Completados, su hábito deja de aparecer y se reabr
   await page.getByLabel('¿Cuántos en total?').fill('2')
   await page.getByRole('button', { name: 'Crear plan' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Curso corto' })).toBeVisible()
+
+  // While in progress, the plan and its habit show in Hoy.
+  await page.getByRole('link', { name: /Hoy/ }).click()
+  await expect(page.getByText('Estudiar Curso corto')).toBeVisible()
+  await expect(page.getByText('Curso corto', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: /Planes/ }).click()
+  await page.getByRole('link', { name: /Curso corto/ }).click()
 
   await page.getByRole('checkbox', { name: 'Ítem 1', exact: true }).first().click()
   await expect(page.getByText('🏆 ¡Plan completado!')).toHaveCount(0)
@@ -300,26 +306,23 @@ test('plan terminado: pasa a Completados, su hábito deja de aparecer y se reabr
   await expect(completed.getByRole('link', { name: /Curso corto/ })).toContainText('Terminado el')
   await page.screenshot({ path: 'test-results/planes-completados.png', fullPage: true })
 
-  // The plan's card leaves "Hoy" right away; its habit still shows today (done) and is gone from tomorrow.
-  await page.getByRole('link', { name: /Hoy/ }).click()
-  await expect(page.getByText('Estudiar Curso corto')).toBeVisible()
-  await page.clock.fastForward('24:00:00')
-  await page.getByRole('link', { name: /Hábitos/ }).click()
+  // Gone right away from Hoy (plan and habit) and from Hábitos (not even in "Terminados").
   await page.getByRole('link', { name: /Hoy/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Tu día' })).toBeVisible()
   await expect(page.getByText('Estudiar Curso corto')).toHaveCount(0)
-
+  await expect(page.getByText('Curso corto', { exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: /Hábitos/ }).click()
-  const finished = page.locator('section', { hasText: '🏁 Terminados' })
-  await expect(finished.getByRole('link', { name: /Estudiar Curso corto/ })).toContainText('completaste Curso corto')
-  await page.screenshot({ path: 'test-results/habitos-terminados.png', fullPage: true })
+  await expect(page.getByRole('heading', { name: /Mis hábitos/i })).toBeVisible()
+  await expect(page.getByText('Estudiar Curso corto')).toHaveCount(0)
+  await expect(page.locator('section', { hasText: '🏁 Terminados' })).toHaveCount(0)
 
-  // Unchecking an item puts the plan back in progress and the habit back in the list.
+  // Unchecking an item puts the plan back in progress, with its habit.
   await page.getByRole('link', { name: /Planes/ }).click()
   await completed.getByRole('link', { name: /Curso corto/ }).click()
   await page.getByRole('checkbox', { name: 'Ítem 2', exact: true }).first().click()
   await expect(page.getByText('🏆 ¡Plan completado!')).toHaveCount(0)
   await page.getByRole('link', { name: /Hábitos/ }).click()
-  await expect(page.locator('section', { hasText: '🏁 Terminados' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Estudiar Curso corto/ })).toBeVisible()
+  await page.getByRole('link', { name: /Hoy/ }).click()
+  await expect(page.getByText('Estudiar Curso corto')).toBeVisible()
 })

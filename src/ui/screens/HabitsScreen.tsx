@@ -19,20 +19,19 @@ import type { Habit } from '../../data/types'
 import { Button, Card, cx, Empty, Field, inputCls, MoreOptions, SectionTitle, Sheet } from '../components'
 import { WEEKDAY_NAMES, fmtDate } from '../format'
 import { habitSummary, TIME_OF_DAY } from '../habitText'
-import { useAllHabitLogs, useHabits, useLinkedHabitDays, usePlans, useSettings, useToday } from '../hooks'
+import { useAllHabitLogs, useCurrentHabits, useLinkedHabitDays, useSettings, useToday } from '../hooks'
 import { SortableList } from '../Sortable'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
 
 export function HabitsScreen() {
   const today = useToday()
-  const habits = useHabits()
+  const habits = useCurrentHabits()
   const logs = useAllHabitLogs()
   const { weekStartsMonday } = useSettings()
   const [editing, setEditing] = useState<Partial<Habit> | null>(null)
   const { year, month } = yearMonth(today)
 
-  const plans = usePlans()
   const linkedDays = useLinkedHabitDays()
   const isDone = useMemo(() => buildDoneLookup(logs ?? [], linkedDays ?? {}, habits ?? []), [logs, linkedDays, habits])
   const current = (habits ?? []).filter((h) => !isHabitFinished(h, today))
@@ -108,7 +107,6 @@ export function HabitsScreen() {
           <SectionTitle right={<span className="text-sm">{finished.length}</span>}>{t('🏁 Terminados')}</SectionTitle>
           <ul className="divide-y divide-line dark:divide-neutral-700">
             {finished.map((h) => {
-              const plan = plans?.find((p) => p.linkedHabitId === h.id && p.completedOn)
               const s = isWeeklyGoal(h) ? weeklyStreaks(h, logs ?? [], today, weekStartsMonday) : habitStreaks(h, isDone, today)
               return (
                 <li key={h.id}>
@@ -120,7 +118,6 @@ export function HabitsScreen() {
                       </span>
                       <span className="block text-xs text-ink-soft dark:text-neutral-400">
                         {t('Terminó el {date}', { date: fmtDate(h.endDate!) })}
-                        {plan && ' · ' + t('🏆 completaste {name}', { name: plan.name })}
                       </span>
                     </span>
                     {!isOneOff(h) && <span className="text-right text-xs text-ink-soft dark:text-neutral-400">{t('mejor {n}', { n: s.best })}</span>}

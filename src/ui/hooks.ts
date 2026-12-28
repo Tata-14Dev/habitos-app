@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { addDays, todayISO, type ISODate } from '../domain/dates'
 import { linkedHabitDays, linkedHabitLogDays } from '../domain/habits'
+import { withoutCompletedPlanHabits } from '../domain/completion'
 import { db } from '../data/db'
 import { getSyncState, subscribeSync } from '../data/sync'
 import { DEFAULT_SETTINGS, type Settings } from '../data/types'
@@ -25,6 +26,13 @@ export function useToday(): ISODate {
 
 export function useHabits() {
   return useLiveQuery(async () => alive(await db.habits.toArray()).sort((a, b) => a.order - b.order), [])
+}
+
+/** Habits in use: without the ones of completed plans (they leave with the plan). For Hoy and Hábitos, not stats. */
+export function useCurrentHabits() {
+  const habits = useHabits()
+  const plans = usePlans()
+  return useMemo(() => (habits && plans ? withoutCompletedPlanHabits(habits, plans) : undefined), [habits, plans])
 }
 
 export function useHabitLogs(from: ISODate, to: ISODate) {

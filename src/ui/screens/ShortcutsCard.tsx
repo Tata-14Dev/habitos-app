@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { isOneOff } from '../../domain/habits'
 import { Card, SectionTitle } from '../components'
-import { useHabits } from '../hooks'
+import { useCurrentHabits } from '../hooks'
 import { t } from '../i18n'
 
 function CopyRow({ label, path }: { label: string; path: string }) {
@@ -39,7 +39,7 @@ function CopyRow({ label, path }: { label: string; path: string }) {
 }
 
 export function ShortcutsCard() {
-  const habits = useHabits()
+  const habits = useCurrentHabits()
   const list = (habits ?? []).filter((h) => !isOneOff(h))
   return (
     <Card>

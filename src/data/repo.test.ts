@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addItems, addTasksFromText, carryOverTasks, createPlan, postponeTask, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, saveWeight, setItemDone } from './repo'
+import { addItems, addTasksFromText, carryOverTasks, createPlan, postponeTask, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, saveWeight, setItemDone, setHabitDone, setHabitPartDone, markNextPart } from './repo'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -105,5 +105,46 @@ describe('weigh-ins', () => {
     await saveWeight('2026-12-20', 90.25)
     await saveWeight('2026-12-21', 90.256)
     expect((await db.bodyWeights.toArray()).map((w) => w.kg).sort()).toEqual([90.25, 90.26])
+  })
+})
+
+describe('habits with parts', () => {
+  const parts = [
+    { id: 'a', name: 'Aeróbico' },
+    { id: 'm', name: 'Musculación' },
+  ]
+
+  it('is done only when every part is marked', async () => {
+    const h = await saveHabit({ name: 'Entrenar', startDate: '2026-11-01', parts })
+    await setHabitPartDone(h.id, today, 'm', true)
+    expect(await db.habitLogs.get(`${h.id}|${today}`)).toMatchObject({ done: false, partsDone: ['m'] })
+    await setHabitPartDone(h.id, today, 'a', true)
+    expect(await db.habitLogs.get(`${h.id}|${today}`)).toMatchObject({ done: true, partsDone: ['a', 'm'] })
+    await setHabitPartDone(h.id, today, 'a', false)
+    expect(await db.habitLogs.get(`${h.id}|${today}`)).toMatchObject({ done: false, partsDone: ['m'] })
+  })
+
+  it('marking the whole habit marks or clears every part', async () => {
+    const h = await saveHabit({ name: 'Entrenar', startDate: '2026-11-01', parts })
+    await setHabitDone(h.id, today, true)
+    expect(await db.habitLogs.get(`${h.id}|${today}`)).toMatchObject({ done: true, partsDone: ['a', 'm'] })
+    await setHabitDone(h.id, today, false)
+    expect(await db.habitLogs.get(`${h.id}|${today}`)).toMatchObject({ done: false, partsDone: [] })
+  })
+
+  it('the shortcut marks the next part, then nothing', async () => {
+    const h = await saveHabit({ name: 'Pasear al perro', startDate: '2026-11-01', parts })
+    expect((await markNextPart(h.id, today))?.name).toBe('Aeróbico')
+    expect((await markNextPart(h.id, today))?.name).toBe('Musculación')
+    expect(await markNextPart(h.id, today)).toBeNull()
+    expect((await db.habitLogs.get(`${h.id}|${today}`))?.done).toBe(true)
+  })
+
+  it('habits without parts work as before', async () => {
+    const h = await saveHabit({ name: 'Hacer la cama', startDate: '2026-11-01' })
+    await setHabitDone(h.id, today, true)
+    const log = await db.habitLogs.get(`${h.id}|${today}`)
+    expect(log?.done).toBe(true)
+    expect(log?.partsDone).toBeUndefined()
   })
 })

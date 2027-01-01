@@ -1,5 +1,5 @@
 import type { ISODate } from '../domain/dates'
-import type { HabitGoal, HabitKind, HabitPause, TimeOfDay } from '../domain/habits'
+import type { HabitGoal, HabitKind, HabitPart, HabitPause, TimeOfDay } from '../domain/habits'
 import type { Movement as MovementBase, Recurring as RecurringBase, SavingsGoal as SavingsGoalBase } from '../domain/money'
 
 export type { ISODate }
@@ -30,6 +30,8 @@ export interface Habit extends SyncFields {
   pauses?: HabitPause[]
   /** Progress habits. */
   goal?: HabitGoal
+  /** Fixed and scheduled habits done in parts (aeróbico + musculación): done when all are done. */
+  parts?: HabitPart[]
   order: number
   createdAt: string
 }
@@ -41,6 +43,8 @@ export interface HabitLog extends SyncFields {
   done: boolean
   /** Progress habits with an amount goal: how much was done that day. */
   amount?: number
+  /** Habits with parts: ids of the parts done that day (`done` = all of them). */
+  partsDone?: string[]
 }
 
 export interface DayMood extends SyncFields {

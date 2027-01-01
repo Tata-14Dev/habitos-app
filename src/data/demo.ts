@@ -73,13 +73,13 @@ const MEALS: { meal: Meal; options: [string, string][] }[] = [
 /** Visible names in the demo, per language. */
 const TEXT = {
   es: {
-    cama: 'Hacer la cama', perro: 'Pasear al perro', pantallas: 'Sin pantallas antes de dormir', natacion: 'Natación', gym: 'Gimnasio', leer: 'Leer', paginas: 'páginas',
+    cama: 'Hacer la cama', perro: 'Pasear al perro', paseo1: 'Paseo de la mañana', paseo2: 'Paseo de la noche', pantallas: 'Sin pantallas antes de dormir', natacion: 'Natación', gym: 'Gimnasio', leer: 'Leer', paginas: 'páginas',
     milestone1: 'Terminar el path', milestone1d: 'Una room por día, domingos libres', milestone2: 'Examen SAL1', milestone2d: 'Ventana de 24 h',
     eng: 'Inglés B2', horas: 'horas', tasks: 'dentista a las 15 horas, comprar yerba, después llamar a Juan, pagar la luz',
     yesterday: 'devolver los libros a la biblioteca', upcoming: 'Mañana: renovar el pasaporte. El viernes que viene cena con Ana a las 21',
   },
   en: {
-    cama: 'Make the bed', perro: 'Walk the dog', pantallas: 'No screens before bed', natacion: 'Swimming', gym: 'Gym', leer: 'Read', paginas: 'pages',
+    cama: 'Make the bed', perro: 'Walk the dog', paseo1: 'Morning walk', paseo2: 'Evening walk', pantallas: 'No screens before bed', natacion: 'Swimming', gym: 'Gym', leer: 'Read', paginas: 'pages',
     milestone1: 'Finish the path', milestone1d: 'One room a day, Sundays off', milestone2: 'SAL1 exam', milestone2d: '24-hour window',
     eng: 'Spanish B2', horas: 'hours', tasks: 'dentist a las 15 horas, buy coffee, después call John, pay the electricity bill',
     yesterday: 'return the library books', upcoming: 'Mañana: renew the passport. El viernes que viene dinner with Ana a las 21',
@@ -114,7 +114,10 @@ async function fill(today: ISODate, lang: 'es' | 'en') {
 
   // ── Habits of every type ──
   const cama = await saveHabit({ name: T.cama, emoji: '🛏️', startDate: start, kind: 'fixed', timeOfDay: 'morning' })
-  const perro = await saveHabit({ name: T.perro, emoji: '🐕', startDate: start, kind: 'fixed', timeOfDay: 'afternoon' })
+  const perro = await saveHabit({
+    name: T.perro, emoji: '🐕', startDate: start, kind: 'fixed', timeOfDay: 'afternoon',
+    parts: [{ id: 'paseo-1', name: T.paseo1 }, { id: 'paseo-2', name: T.paseo2 }],
+  })
   const pantallas = await saveHabit({ name: T.pantallas, emoji: '📵', startDate: start, kind: 'fixed', timeOfDay: 'night' })
   const natacion = await saveHabit({ name: T.natacion, emoji: '🏊', startDate: start, kind: 'scheduled', weekdays: [1, 3], timeOfDay: 'morning' })
   const gym = await saveHabit({ name: T.gym, emoji: '🏋️', startDate: start, kind: 'progress', goal: { type: 'times', target: 3 } })

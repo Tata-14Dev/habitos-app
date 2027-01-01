@@ -430,3 +430,49 @@ export function formatPct(r: Ratio | number | null): string {
   const v = typeof r === 'number' || r === null ? r : r.pct
   return v === null ? '—' : `${Math.round(v * 100)}%`
 }
+
+// ─── Parts of a habit ("Entrenar": aeróbico + musculación; "Pasear al perro": mañana, tarde, noche)
+
+/** One part of a habit done more than once a day. The id stays when it's renamed, so logs keep it. */
+export interface HabitPart {
+  id: string
+  name: string
+}
+
+/** Parts only apply to yes/no habits (fixed or scheduled): progress habits already count amounts. */
+export function habitParts(habit: { kind?: HabitKind; parts?: readonly HabitPart[] }): readonly HabitPart[] {
+  return habit.kind === 'progress' ? [] : (habit.parts ?? [])
+}
+
+/**
+ * Marks one part of a day done or not. The habit counts as done only when every current part is
+ * done, so doing one of two trainings isn't worth the same as doing both. Ids of parts that no
+ * longer exist are dropped.
+ */
+export function togglePart(
+  parts: readonly HabitPart[],
+  partsDone: readonly string[] | undefined,
+  partId: string,
+  value: boolean,
+): { partsDone: string[]; done: boolean } {
+  const current = new Set(partsDone ?? [])
+  if (value) current.add(partId)
+  else current.delete(partId)
+  const kept = parts.filter((p) => current.has(p.id)).map((p) => p.id)
+  return { partsDone: kept, done: parts.length > 0 && kept.length === parts.length }
+}
+
+/** Parts done that day. A day marked done as a whole (month grid, older data) counts all of them. */
+export function partsDoneOn(parts: readonly HabitPart[], log: { done: boolean; partsDone?: readonly string[] } | undefined): string[] {
+  if (!log) return []
+  if (log.done && !log.partsDone) return parts.map((p) => p.id)
+  const done = new Set(log.partsDone ?? [])
+  return parts.filter((p) => done.has(p.id)).map((p) => p.id)
+}
+
+/** "En partes" field of the habit form → parts: blank ones dropped, each keeps its id (new ones get one). */
+export function partsFromDraft(draft: readonly { id?: string; name: string }[], makeId: () => string): HabitPart[] | undefined {
+  const clean = draft.map((p) => ({ id: p.id, name: p.name.trim() })).filter((p) => p.name)
+  if (clean.length < 2) return undefined
+  return clean.map((p) => ({ id: p.id ?? makeId(), name: p.name }))
+}

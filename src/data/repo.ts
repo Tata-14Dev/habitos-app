@@ -8,7 +8,7 @@ import { parseItemList, renameByPosition, toScheduleConfig, toScheduleItems } fr
 import { buildBaseline, projectSchedule } from '../domain/schedule'
 import { parseDictation, tasksToCarry } from '../domain/tasks'
 import { addDays } from '../domain/dates'
-import { addPause, endPause } from '../domain/habits'
+import { addPause, endPause, habitParts, partsDoneOn, togglePart, type HabitPart } from '../domain/habits'
 import type { CompletionChange } from '../domain/completion'
 import { addMonths, dueRecurring, monthOf, SAVING_CATEGORY, type Currency, type ParsedMovement, type YearMonth } from '../domain/money'
 import { db } from './db'
@@ -74,8 +74,38 @@ export async function resumeHabit(id: string, today: ISODate = todayISO()) {
   await store.put('habits', { ...h, pauses: endPause(h.pauses, today) })
 }
 
+/** Marks a habit done or not on `date`. A habit with parts gets all of them, or none. */
 export async function setHabitDone(habitId: string, date: ISODate, done: boolean) {
-  await store.put('habitLogs', { id: `${habitId}|${date}`, habitId, date, done })
+  const habit = await db.habits.get(habitId)
+  const parts = habit ? habitParts(habit) : []
+  const partsDone = parts.length ? (done ? parts.map((p) => p.id) : []) : undefined
+  await store.put('habitLogs', { id: `${habitId}|${date}`, habitId, date, done, ...(partsDone && { partsDone }) })
+}
+
+async function dayLog(habitId: string, date: ISODate) {
+  const log = await db.habitLogs.get(`${habitId}|${date}`)
+  return log && !log.deletedAt ? log : undefined
+}
+
+/** Marks one part of a habit (aeróbico, paseo de la noche…); the habit is done when all are. */
+export async function setHabitPartDone(habitId: string, date: ISODate, partId: string, value: boolean) {
+  const habit = await db.habits.get(habitId)
+  if (!alive(habit)) return
+  const parts = habitParts(habit)
+  const { partsDone, done } = togglePart(parts, partsDoneOn(parts, await dayLog(habitId, date)), partId, value)
+  await store.put('habitLogs', { id: `${habitId}|${date}`, habitId, date, done, partsDone })
+}
+
+/** Shortcut "/marcar/:id" on a habit with parts: marks the first part not done yet (or null if all are). */
+export async function markNextPart(habitId: string, date: ISODate): Promise<HabitPart | null> {
+  const habit = await db.habits.get(habitId)
+  if (!alive(habit)) return null
+  const parts = habitParts(habit)
+  const done = partsDoneOn(parts, await dayLog(habitId, date))
+  const next = parts.find((p) => !done.includes(p.id))
+  if (!next) return null
+  await setHabitPartDone(habitId, date, next.id, true)
+  return next
 }
 
 /** Progress habits with an amount goal: sets the amount done on `date` (0 clears it). */

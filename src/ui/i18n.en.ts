@@ -908,4 +908,14 @@ export const EN: Record<string, string> = {
   '🔔 Permitir notificaciones en este dispositivo': '🔔 Allow notifications on this device',
   'Hora de la mañana': 'Morning time',
   'A la mañana, una notificación con tus tareas, lo que toca de cada plan y los hábitos.': 'In the morning, a notification with your tasks, what each plan has for today and your habits.',
+  // habit parts
+  '{done} de {total} hechas': '{done} of {total} done',
+  'En partes (opcional)': 'In parts (optional)',
+  '{n} partes: se tilda cuando hacés todas': '{n} parts: ticked when you do them all',
+  'Para lo que hacés más de una vez al día': 'For things you do more than once a day',
+  'Por ejemplo «Aeróbico» y «Musculación», o «Paseo mañana», «Paseo tarde» y «Paseo noche». En Hoy se despliegan para tildarlas una por una, y el hábito cuenta como hecho recién cuando están todas.': 'For example “Cardio” and “Strength”, or “Morning walk”, “Afternoon walk” and “Evening walk”. In Today they open up so you can tick them one by one, and the habit only counts as done once they all are.',
+  'Parte {n}': 'Part {n}',
+  'Quitar parte {n}': 'Remove part {n}',
+  '+ Agregar parte': '+ Add part',
+  '✅ {part}': '✅ {part}',
 }

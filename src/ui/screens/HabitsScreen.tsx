@@ -9,12 +9,14 @@ import {
   isHabitPaused,
   isOneOff,
   isWeeklyGoal,
+  partsFromDraft,
   weeklyStreaks,
   type HabitGoal,
   type HabitKind,
   type TimeOfDay,
 } from '../../domain/habits'
 import { deleteHabit, reorderHabits, saveHabit } from '../../data/repo'
+import { newId } from '../../data/store'
 import type { Habit } from '../../data/types'
 import { Button, Card, cx, Empty, Field, inputCls, MoreOptions, SectionTitle, Sheet } from '../components'
 import { WEEKDAY_NAMES, fmtDate } from '../format'
@@ -188,6 +190,12 @@ export function HabitForm({ habit, onDone }: { habit: Partial<Habit>; onDone: ()
   const [when, setWhen] = useState<'date' | 'weekdays'>(habit.onDate ? 'date' : 'weekdays')
   const [onDate, setOnDate] = useState(habit.onDate ?? habit.startDate ?? '')
   const [weekdays, setWeekdays] = useState<number[]>(habit.weekdays ?? [])
+  // parts (fixed and scheduled): always at least two boxes to fill
+  const [partDraft, setPartDraft] = useState<{ key: string; id?: string; name: string }[]>(() => {
+    const list: { key: string; id?: string; name: string }[] = (habit.parts ?? []).map((p) => ({ key: p.id, id: p.id, name: p.name }))
+    while (list.length < 2) list.push({ key: newId(), name: '' })
+    return list
+  })
   // progress
   const g = habit.goal
   const [goalType, setGoalType] = useState<'amount' | 'times'>(g?.type ?? 'amount')
@@ -211,6 +219,8 @@ export function HabitForm({ habit, onDone }: { habit: Partial<Habit>; onDone: ()
     (kind !== 'progress' ||
       (goalType === 'times' ? Number.isInteger(targetNum) && targetNum >= 1 && targetNum <= 7 : targetNum > 0 && !!unit.trim()))
 
+  const filledParts = partDraft.filter((p) => p.name.trim()).length
+
   const toggleDay = (d: number) => setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d]))
 
   const save = async () => {
@@ -227,6 +237,7 @@ export function HabitForm({ habit, onDone }: { habit: Partial<Habit>; onDone: ()
       onDate: oneOff ? onDate : undefined,
       weekdays: kind === 'scheduled' && !oneOff ? [...weekdays].sort() : undefined,
       goal,
+      parts: kind === 'progress' ? undefined : partsFromDraft(partDraft, newId),
     })
     onDone()
   }
@@ -358,6 +369,47 @@ export function HabitForm({ habit, onDone }: { habit: Partial<Habit>; onDone: ()
             options={TIME_OF_DAY.map((x) => ({ value: x.key, label: x.key ? x.label : t('Cualquiera') }))}
           />
         </div>
+      )}
+
+      {kind !== 'progress' && (
+        <MoreOptions
+          summary={t('En partes (opcional)')}
+          hint={
+            filledParts >= 2
+              ? t('{n} partes: se tilda cuando hacés todas', { n: filledParts })
+              : t('Para lo que hacés más de una vez al día')
+          }
+        >
+          <p className="text-xs text-ink-soft dark:text-neutral-400">
+            {t('Por ejemplo «Aeróbico» y «Musculación», o «Paseo mañana», «Paseo tarde» y «Paseo noche». En Hoy se despliegan para tildarlas una por una, y el hábito cuenta como hecho recién cuando están todas.')}
+          </p>
+          <ul className="space-y-2">
+            {partDraft.map((part, i) => (
+              <li key={part.key} className="flex gap-2">
+                <input
+                  className={inputCls}
+                  value={part.name}
+                  onChange={(e) => setPartDraft((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                  placeholder={t('Parte {n}', { n: i + 1 })}
+                  aria-label={t('Parte {n}', { n: i + 1 })}
+                />
+                {partDraft.length > 2 && (
+                  <Button
+                    type="button"
+                    className="px-3"
+                    onClick={() => setPartDraft((list) => list.filter((_, j) => j !== i))}
+                    aria-label={t('Quitar parte {n}', { n: i + 1 })}
+                  >
+                    ✕
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Button type="button" className="w-full text-sm" onClick={() => setPartDraft((list) => [...list, { key: newId(), name: '' }])}>
+            {t('+ Agregar parte')}
+          </Button>
+        </MoreOptions>
       )}
 
       {!oneOff && (

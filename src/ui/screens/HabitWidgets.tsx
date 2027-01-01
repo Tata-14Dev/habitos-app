@@ -3,16 +3,18 @@ import { useState } from 'react'
 import type { ISODate } from '../../domain/dates'
 import {
   buildAmountLookup,
+  habitParts,
   isHabitPaused,
+  partsDoneOn,
   isHabitScheduled,
   isWeeklyGoal,
   weekProgress,
   type DoneLookup,
 } from '../../domain/habits'
 import { formatAmount } from '../../domain/progress'
-import { addHabitAmount, setHabitAmount, setHabitDone } from '../../data/repo'
+import { addHabitAmount, setHabitAmount, setHabitDone, setHabitPartDone } from '../../data/repo'
 import type { Habit, HabitLog, Plan } from '../../data/types'
-import { Button, Check, Field, inputCls, ProgressBar, Sheet } from '../components'
+import { Button, Check, cx, Field, inputCls, ProgressBar, Sheet } from '../components'
 import { TIME_OF_DAY } from '../habitText'
 import { fmtDecimal } from '../../domain/numberFormat'
 import { t } from '../i18n'
@@ -107,6 +109,57 @@ function AmountRow({
   )
 }
 
+/**
+ * Habit done in parts (aeróbico + musculación, paseo mañana/tarde/noche): the main box is ticked
+ * only when every part is; the arrow opens the parts to tick them one by one. Ticking the main box
+ * marks (or clears) all of them at once.
+ */
+function PartsRow({ habit, today, log, done }: { habit: Habit; today: ISODate; log: HabitLog | undefined; done: boolean }) {
+  const parts = habitParts(habit)
+  const partsDone = partsDoneOn(parts, log && !log.deletedAt ? log : undefined)
+  const [open, setOpen] = useState(false)
+  const listId = `parts-${habit.id}`
+  return (
+    <li className="py-2.5">
+      <div className="flex items-center gap-3">
+        <Check checked={done} label={habit.name} onChange={(v) => void setHabitDone(habit.id, today, v)} />
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls={listId}
+        >
+          <HabitName h={habit} sub={t('{done} de {total} hechas', { done: partsDone.length, total: parts.length })} />
+          <span aria-hidden className={cx('shrink-0 px-2 text-ink-soft transition-transform dark:text-neutral-400', open && 'rotate-180')}>
+            ▾
+          </span>
+        </button>
+      </div>
+      {open && (
+        <ul id={listId} className="mt-2 space-y-1 pl-14">
+          {parts.map((p) => {
+            const checked = partsDone.includes(p.id)
+            return (
+              <li key={p.id}>
+                <label className="flex cursor-pointer items-center gap-3 rounded-lg py-1">
+                  <input
+                    type="checkbox"
+                    className="size-6 shrink-0 accent-primary"
+                    checked={checked}
+                    onChange={(e) => void setHabitPartDone(habit.id, today, p.id, e.target.checked)}
+                  />
+                  <span className={cx('text-sm', checked && 'text-ink-soft line-through dark:text-neutral-400')}>{p.name}</span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
 /** Daily habits due today, grouped by moment of the day. */
 export function TodayHabitList({
   habits,
@@ -144,6 +197,9 @@ export function TodayHabitList({
                 return (
                   <AmountRow key={h.id} habit={h} today={today} todayAmount={a} done={done} label={t('{done}/{target} hoy', { done: formatAmount(a), target: formatAmount(h.goal.target, h.goal.unit) })} />
                 )
+              }
+              if (habitParts(h).length) {
+                return <PartsRow key={h.id} habit={h} today={today} log={logs.find((l) => l.habitId === h.id && l.date === today)} done={done} />
               }
               const linked = plans.find((p) => p.linkedHabitId === h.id)
               return (

@@ -94,6 +94,8 @@ test('pasar una tarea a mañana y metas semanales en la vista del mes', async ({
 
   await page.getByRole('link', { name: /Hábitos/ }).click()
   await page.getByRole('link', { name: /Mes/ }).click()
+  // In the first days of a month no week has ended yet ("—" on purpose): look at the month before.
+  if (new Date().getDate() <= 7) await page.getByRole('link', { name: 'Mes anterior' }).click()
   const gym = page.locator('li', { hasText: 'Gimnasio' })
   await expect(gym).toContainText(/\d+ de \d+ semanas?/)
 })

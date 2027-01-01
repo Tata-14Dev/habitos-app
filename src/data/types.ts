@@ -182,6 +182,12 @@ export interface Settings extends SyncFields {
   palette?: { preset: 'neon' | 'clasico' | 'oceano' | 'lavanda' | 'custom'; primary?: string; accent?: string; base?: string }
   /** Sunday-night push with the week's summary. Missing = on if the morning reminder is on. */
   weeklySummary?: boolean
+  /** Evening push "te faltan 2 hábitos" (only if some are missing). Missing = on if the morning reminder is on. */
+  eveningReminder?: boolean
+  /** 'HH:MM' local time of the evening reminder. Missing = 21:00. */
+  eveningTime?: string
+  /** Notification on this device when a plan is finished or an achievement is reached. Missing = on. */
+  celebrations?: boolean
   /** Optional weight & calorie tracking ("Salud" tab). */
   healthEnabled?: boolean
   /** kcal per day. */

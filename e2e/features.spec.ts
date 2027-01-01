@@ -82,3 +82,18 @@ test('tareas con fecha, pausas, comidas, logros, atajos y CSV', async ({ page })
 
   expect(errors).toEqual([])
 })
+
+test('pasar una tarea a mañana y metas semanales en la vista del mes', async ({ page }) => {
+  await page.goto('/?demo=1')
+  await expect(page.getByText(/Próximos días · 2 tareas/)).toBeVisible()
+  await page.getByRole('button', { name: 'Pasar Comprar yerba a mañana' }).click()
+  await expect(page.getByText(/Próximos días · 3 tareas/)).toBeVisible()
+  // Now it's listed for tomorrow, without the button (only today's tasks have it).
+  await expect(page.getByRole('button', { name: 'Pasar Comprar yerba a mañana' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'Comprar yerba' })).toBeVisible()
+
+  await page.getByRole('link', { name: /Hábitos/ }).click()
+  await page.getByRole('link', { name: /Mes/ }).click()
+  const gym = page.locator('li', { hasText: 'Gimnasio' })
+  await expect(gym).toContainText(/\d+ de \d+ semanas?/)
+})

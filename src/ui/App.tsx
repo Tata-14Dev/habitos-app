@@ -9,6 +9,7 @@ import { hasStoredSession, needsWelcome, skipWelcome, welcomeSkipped } from '../
 import { useSettings, useSyncState } from './hooks'
 import { NewPasswordScreen } from './screens/NewPasswordScreen'
 import { PlanCompletion } from './PlanCompletion'
+import { Celebrations } from './Celebrations'
 import { TodayScreen } from './screens/TodayScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { t } from './i18n'
@@ -77,6 +78,7 @@ export default function App() {
         {DEMO && <DemoBanner />}
         <SyncBadge />
         <PlanCompletion />
+        <Celebrations />
         <Suspense fallback={<p className="py-16 text-center text-ink-soft dark:text-neutral-400">{t('Cargando…')}</p>}>
         <Routes>
           <Route path="/" element={<TodayScreen />} />

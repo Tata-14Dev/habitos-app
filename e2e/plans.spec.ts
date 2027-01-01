@@ -281,6 +281,16 @@ test('la lista se carga pegada o desde Excel, CSV, Word o PDF (con tablas)', asy
 })
 
 test('plan terminado: sale de Hoy y de Hábitos junto con su hábito, y vuelve al desmarcar', async ({ page }) => {
+  // Record the notifications the app shows itself (plan finished). Headless Chromium always
+  // answers "denied", so permission is faked along with showNotification.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+    const shown: string[] = []
+    ;(window as unknown as { shown: string[] }).shown = shown
+    ServiceWorkerRegistration.prototype.showNotification = async function (title: string) {
+      shown.push(title)
+    }
+  })
   await page.goto('/?demo=1')
   await page.getByRole('link', { name: /Planes/ }).click()
   await page.getByRole('button', { name: '+ Nuevo' }).click()
@@ -300,6 +310,7 @@ test('plan terminado: sale de Hoy y de Hábitos junto con su hábito, y vuelve a
   await expect(page.getByText('🏆 ¡Plan completado!')).toHaveCount(0)
   await page.getByRole('checkbox', { name: 'Ítem 2', exact: true }).first().click()
   await expect(page.getByText('🏆 ¡Plan completado!')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown)).toContain('🏆 ¡Terminaste Curso corto!')
 
   await page.getByRole('link', { name: /Planes/ }).click()
   const completed = page.locator('section', { hasText: '🏆 Completados' })

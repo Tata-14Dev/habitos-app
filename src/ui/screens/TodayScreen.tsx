@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { addDays, weekStart } from '../../domain/dates'
 import { buildDoneLookup, currentPause, dayRatio, formatPct, isHabitPaused, isHabitScheduled, isWeeklyGoal, mentalState } from '../../domain/habits'
 import { formatTask, parseDictation, sortTasks } from '../../domain/tasks'
-import { addTasksFromText, carryOverTasks, deleteTask, setItemDone, setMood, updateTask } from '../../data/repo'
+import { addTasksFromText, carryOverTasks, deleteTask, postponeTask, setItemDone, setMood, updateTask } from '../../data/repo'
 import type { Plan, PlanItem, Task } from '../../data/types'
 import { Button, Card, Check, cx, Empty, inputCls, PendingNotice, ProgressBar, Scale, SectionTitle } from '../components'
 import { fmtDate, longDay, relativeDay, standingText } from '../format'
@@ -69,7 +69,7 @@ export function TodayScreen() {
         ) : (
           <ul className="divide-y divide-line dark:divide-neutral-700">
             {sortedTasks.map((task) => (
-              <TaskRow key={task.id} task={task} />
+              <TaskRow key={task.id} task={task} today={today} />
             ))}
           </ul>
         )}
@@ -157,7 +157,8 @@ function fmtMental(v: number | null) {
   return v === null ? '—' : fmtFixed(v, 1)
 }
 
-function TaskRow({ task }: { task: Task }) {
+/** `today` given (the day's list): pending tasks get "→ mañana". */
+function TaskRow({ task, today }: { task: Task; today?: string }) {
   return (
     <li className="flex items-center gap-3 py-2.5">
       <Check checked={task.done} label={task.title} onChange={(v) => void updateTask(task.id, { done: v })} />
@@ -168,6 +169,15 @@ function TaskRow({ task }: { task: Task }) {
           <span className="ml-2 whitespace-nowrap text-xs text-ink-soft dark:text-neutral-400">{t('↪ del {date}', { date: fmtDate(task.carriedFrom, false) })}</span>
         )}
       </span>
+      {today && !task.done && (
+        <button
+          className="min-h-9 shrink-0 rounded-lg bg-paper px-2 text-xs text-ink-soft dark:bg-neutral-700 dark:text-neutral-300"
+          aria-label={t('Pasar {name} a mañana', { name: task.title })}
+          onClick={() => void postponeTask(task.id, today)}
+        >
+          {t('→ mañana')}
+        </button>
+      )}
       <button className="px-2 text-ink-soft dark:text-neutral-400" aria-label={t('Borrar {name}', { name: task.title })} onClick={() => void deleteTask(task.id)}>
         ✕
       </button>

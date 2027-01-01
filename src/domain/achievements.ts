@@ -204,3 +204,23 @@ export function latestAchievement(list: readonly Achievement[], today: ISODate, 
   const recent = list.filter((a) => a.achievedOn && compareISO(a.achievedOn, since) >= 0)
   return recent.sort((a, b) => compareISO(b.achievedOn!, a.achievedOn!))[0] ?? null
 }
+
+/**
+ * Which achievements deserve a notification now. `seen` = ids already handled on this device
+ * (null the first time: everything reached so far is just recorded, so a new device doesn't get a
+ * burst of old ones). Only ones reached today or yesterday are announced; "plan-done" is left to
+ * the plan's own notification.
+ */
+export function achievementsToAnnounce(
+  list: readonly Achievement[],
+  seen: readonly string[] | null,
+  today: ISODate,
+): { announce: Achievement[]; seen: string[] } {
+  const reached = list.filter((a) => a.achievedOn)
+  const ids = reached.map((a) => a.id)
+  if (seen === null) return { announce: [], seen: ids }
+  const before = new Set(seen)
+  const since = addDays(today, -1)
+  const announce = reached.filter((a) => !before.has(a.id) && a.id !== 'plan-done' && compareISO(a.achievedOn!, since) >= 0)
+  return { announce, seen: [...new Set([...seen, ...ids])] }
+}

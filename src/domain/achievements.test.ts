@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeAchievements, latestAchievement, planFinishedOn, type AchievementInput } from './achievements'
+import { achievementsToAnnounce, computeAchievements, latestAchievement, planFinishedOn, type Achievement, type AchievementInput } from './achievements'
 import { eachDay } from './dates'
 import { buildDoneLookup, type HabitLike } from './habits'
 
@@ -75,5 +75,24 @@ describe('latestAchievement', () => {
     const list = computeAchievements(input({ moodDays: eachDay('2026-10-01', '2026-10-30') }))
     expect(latestAchievement(list, today)).toBeNull()
     expect(latestAchievement(list, '2026-11-02')?.id).toBe('mood-30')
+  })
+})
+
+describe('achievementsToAnnounce', () => {
+  const a = (id: Achievement['id'], achievedOn: string | null): Achievement => ({ id, achievedOn, value: 1, target: 1 })
+  const list = [a('first-habit', '2026-11-01'), a('streak-7', today), a('plan-done', today), a('streak-30', null)]
+
+  it('the first time it only records what was already reached', () => {
+    expect(achievementsToAnnounce(list, null, today)).toEqual({ announce: [], seen: ['first-habit', 'streak-7', 'plan-done'] })
+  })
+
+  it('announces new ones from today or yesterday, except plan-done', () => {
+    const r = achievementsToAnnounce(list, ['first-habit'], today)
+    expect(r.announce.map((x) => x.id)).toEqual(['streak-7'])
+    expect(r.seen).toEqual(['first-habit', 'streak-7', 'plan-done'])
+  })
+
+  it('an old one seen for the first time is recorded, not announced', () => {
+    expect(achievementsToAnnounce([a('habits-100', '2026-11-20')], [], today)).toEqual({ announce: [], seen: ['habits-100'] })
   })
 })

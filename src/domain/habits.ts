@@ -273,6 +273,34 @@ export function habitRangeRatio(
   return ratio(done, total)
 }
 
+/**
+ * Weekly goals in a month: how many of its weeks met the goal. A week belongs to the month it ends
+ * in; weeks still in progress only count once met (so they never show as failed early), and weeks
+ * the habit didn't run (not started, ended or fully paused) don't count.
+ */
+export function monthWeeks(
+  habit: HabitLike,
+  logs: readonly HabitLogLike[],
+  year: number,
+  month: number,
+  today: ISODate,
+  mondayFirst: boolean,
+): { met: number; total: number } {
+  const { from, to } = monthRange(year, month)
+  let met = 0
+  let total = 0
+  for (let end = addDays(weekStart(from, mondayFirst), 6); compareISO(end, to) <= 0; end = addDays(end, 7)) {
+    if (compareISO(end, from) < 0) continue
+    const start = addDays(end, -6)
+    const ran = eachDay(start, end).some((d) => isHabitActive(habit, d) && !isHabitPaused(habit, d))
+    if (!ran || compareISO(start, today) > 0) continue
+    const p = weekProgress(habit, logs, start, mondayFirst)
+    if (p.met) met++
+    if (p.met || compareISO(end, today) < 0) total++
+  }
+  return { met, total }
+}
+
 export interface MonthStats {
   year: number
   month: number

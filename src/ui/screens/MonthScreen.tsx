@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { monthRange, weekday, yearMonth } from '../../domain/dates'
-import { buildAmountLookup, buildDoneLookup, formatPct, isHabitActive, isHabitScheduled, isOneOff, isWeeklyGoal, mentalState, monthStats } from '../../domain/habits'
+import { addDays, monthRange, weekday, yearMonth } from '../../domain/dates'
+import { buildAmountLookup, buildDoneLookup, formatPct, isHabitActive, isHabitScheduled, isOneOff, isWeeklyGoal, mentalState, monthStats, monthWeeks } from '../../domain/habits'
 import { formatAmount } from '../../domain/progress'
 import { setHabitAmount, setHabitDone } from '../../data/repo'
 import { AreaTrend } from '../../charts/AreaTrend'
@@ -9,7 +9,7 @@ import { Card, cx, Empty, ProgressBar, SectionTitle } from '../components'
 import { WEEKDAY_SHORT, fmtDate, monthLabel } from '../format'
 import { useDayMoods, useHabitLogs, useHabits, useSettings, useToday, useLinkedHabitDays } from '../hooks'
 import { fmtDecimal, fmtFixed } from '../../domain/numberFormat'
-import { t } from '../i18n'
+import { t, tn } from '../i18n'
 
 export function MonthScreen() {
   const today = useToday()
@@ -20,7 +20,8 @@ export function MonthScreen() {
   const { from, to } = monthRange(year, month)
 
   const habits = useHabits()
-  const logs = useHabitLogs(from, to)
+  // From 6 days earlier: the month's first week may start in the previous one (weekly goals).
+  const logs = useHabitLogs(addDays(from, -6), to)
   const moods = useDayMoods(from, to)
   const { weekStartsMonday } = useSettings()
 
@@ -30,6 +31,10 @@ export function MonthScreen() {
 
   const stats = useMemo(() => monthStats(habits ?? [], year, month, isDone, today), [habits, year, month, isDone, today])
   const monthHabits = (habits ?? []).filter((h) => stats.days.some((d) => isHabitActive(h, d.date)))
+  // Weekly goals have no daily %: "3 de 4 semanas" instead.
+  const weekly = Object.fromEntries(
+    monthHabits.filter((h) => isWeeklyGoal(h)).map((h) => [h.id, monthWeeks(h, logs ?? [], year, month, today, weekStartsMonday)]),
+  )
   const moodByDate = new Map((moods ?? []).map((m) => [m.date, m]))
 
   const prev = month === 1 ? [year - 1, 12] : [year, month - 1]
@@ -165,9 +170,9 @@ export function MonthScreen() {
                 <span>
                   {h.emoji} {h.name}
                 </span>
-                <span className="font-medium">{formatPct(stats.perHabit[h.id])}</span>
+                <span className="font-medium">{weekly[h.id] ? weeksText(weekly[h.id]) : formatPct(stats.perHabit[h.id])}</span>
               </div>
-              <ProgressBar value={stats.perHabit[h.id]?.pct ?? null} />
+              <ProgressBar value={weekly[h.id] ? (weekly[h.id].total ? weekly[h.id].met / weekly[h.id].total : null) : (stats.perHabit[h.id]?.pct ?? null)} />
             </li>
           ))}
         </ul>
@@ -195,3 +200,5 @@ export function MonthScreen() {
     </div>
   )
 }
+
+const weeksText = (w: { met: number; total: number }) => (w.total ? tn(w.total, '{met} de 1 semana', '{met} de {n} semanas', { met: w.met }) : '—')

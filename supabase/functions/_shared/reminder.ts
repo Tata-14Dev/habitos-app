@@ -72,6 +72,8 @@ export interface ReminderData {
     startDate?: ISODate
     restWeekdays?: number[]
     blockedDates?: ISODate[]
+    /** Its habit counts as done on days with progress in the plan. */
+    linkedHabitId?: string
   })[]
   planItems: (Alive & { id: string; planId: string; title: string; done: boolean; order?: number; doneDate?: ISODate; prior?: boolean })[]
   projections: (Alive & { planId: string; dates: Record<string, ISODate> })[]
@@ -236,4 +238,62 @@ export function buildWeeklySummary(date: ISODate, d: WeeklyData): { title: strin
   }
 
   return { title: 'Tu semana 📊', body: lines.length ? lines.join('\n') : 'Semana tranquila. ¿Arrancamos la próxima con todo?' }
+}
+
+// ─── Evening reminder ───────────────────────────────────────────────────────
+
+/** Default time of the evening reminder. */
+export const EVENING_TIME = '21:00'
+
+/**
+ * Due once a day at the evening time (same window as the morning one). On by default for anyone
+ * who turned the morning reminder on; `eveningReminder: false` turns it off.
+ */
+export function eveningDueDate(
+  now: Date,
+  settings: { reminderEnabled?: boolean; eveningReminder?: boolean; eveningTime?: string; timeZone?: string },
+  lastEveningDate: ISODate | undefined,
+): ISODate | null {
+  const on = settings.eveningReminder ?? settings.reminderEnabled ?? false
+  if (!on) return null
+  const { date, time } = localNow(now, settings.timeZone || 'America/Argentina/Buenos_Aires')
+  if (lastEveningDate === date) return null
+  const delta = toMin(time) - toMin(settings.eveningTime || EVENING_TIME)
+  return delta >= 0 && delta < SEND_WINDOW_MIN ? date : null
+}
+
+export interface EveningData extends ReminderData {
+  /** Logs of that day are enough. */
+  habitLogs: (Alive & { habitId: string; date: ISODate; done: boolean; amount?: number })[]
+}
+
+/** The habits due on `date` that are still not done (same rules as the app's "Hoy"). */
+export function missingHabits(date: ISODate, d: EveningData): string[] {
+  const live = <T extends Alive>(xs: T[]) => xs.filter((x) => !x.deletedAt)
+  const logs = new Map(live(d.habitLogs).filter((l) => l.date === date).map((l) => [l.habitId, l]))
+  const linked = new Map(live(d.plans).filter((p) => p.linkedHabitId).map((p) => [p.linkedHabitId!, p]))
+  const planDone = (planId: string) =>
+    live(d.planItems).some((i) => i.planId === planId && i.done && !i.prior && i.doneDate === date) ||
+    live(d.planLogs ?? []).some((l) => l.planId === planId && l.date === date && l.amount > 0)
+  return live(d.habits)
+    .filter((h) => habitDueOn(h, date))
+    .filter((h) => {
+      const plan = linked.get(h.id)
+      if (plan) return !planDone(plan.id)
+      const log = logs.get(h.id)
+      const target = h.goal?.type === 'amount' && h.goal.period === 'day' ? h.goal.target : undefined
+      return !(log && (target !== undefined ? (log.amount ?? 0) >= target - 1e-9 : log.done))
+    })
+    .map((h) => h.name)
+}
+
+/** "🌙 Te faltan 2 hábitos" + their names, or null when everything is done (nothing to send). */
+export function buildEvening(date: ISODate, d: EveningData): { title: string; body: string } | null {
+  const missing = missingHabits(date, d)
+  if (!missing.length) return null
+  const shown = missing.slice(0, 4).join(', ') + (missing.length > 4 ? ` (+${missing.length - 4})` : '')
+  return {
+    title: missing.length === 1 ? '🌙 Te falta 1 hábito' : `🌙 Te faltan ${missing.length} hábitos`,
+    body: `${shown}. Todavía estás a tiempo de no cortar la racha.`,
+  }
 }

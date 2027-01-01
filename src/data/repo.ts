@@ -510,6 +510,16 @@ export async function carryOverTasks(today: ISODate = todayISO()): Promise<numbe
   return moving.length
 }
 
+/** "Pasar a mañana": moves a pending task to the day after `today`, at the end of that day's list. */
+export async function postponeTask(id: string, today: ISODate = todayISO()) {
+  const task = await db.tasks.get(id)
+  if (!task || task.deletedAt) return
+  const tomorrow = addDays(today, 1)
+  const there = (await db.tasks.where('date').equals(tomorrow).toArray()).filter(alive)
+  const order = there.reduce((m, t) => Math.max(m, t.order + 1), 0)
+  await store.put('tasks', { ...task, date: tomorrow, order, carriedFrom: task.carriedFrom ?? task.date })
+}
+
 export async function updateTask(id: string, changes: Partial<Task>) {
   await store.patch('tasks', id, changes)
 }

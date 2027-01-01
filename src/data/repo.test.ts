@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addItems, addTasksFromText, carryOverTasks, createPlan, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, saveWeight, setItemDone } from './repo'
+import { addItems, addTasksFromText, carryOverTasks, createPlan, postponeTask, pauseHabit, renameItemsFromList, resumeHabit, saveHabit, saveWeight, setItemDone } from './repo'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -35,6 +35,19 @@ describe('tasks from dictation', () => {
     await carryOverTasks('2026-11-28')
     expect(await db.tasks.get(moved.id)).toMatchObject({ date: '2026-11-28', carriedFrom: '2026-11-25' })
     expect((await db.tasks.toArray()).find((t) => t.title === 'Muy vieja')!.date).toBe('2026-11-10')
+  })
+})
+
+describe('pasar a mañana', () => {
+  it('moves the task to tomorrow, after the ones there, and remembers its first day', async () => {
+    await addTasksFromText('2026-11-28', 'ya estaba')
+    await addTasksFromText(today, 'llamar al banco')
+    const t = (await db.tasks.toArray()).find((x) => x.title === 'Llamar al banco')!
+    await postponeTask(t.id, today)
+    expect(await db.tasks.get(t.id)).toMatchObject({ date: '2026-11-28', order: 1, carriedFrom: today })
+    // Postponed again: it keeps the first day.
+    await postponeTask(t.id, '2026-11-28')
+    expect(await db.tasks.get(t.id)).toMatchObject({ date: '2026-11-29', carriedFrom: today })
   })
 })
 

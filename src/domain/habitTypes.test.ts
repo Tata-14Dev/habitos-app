@@ -8,6 +8,7 @@ import {
   isHabitScheduled,
   weeklyStreaks,
   weekProgress,
+  monthWeeks,
   type HabitLike,
   type HabitLogLike,
 } from './habits'
@@ -116,5 +117,27 @@ describe('weekly goals', () => {
   it('a missed past week resets the streak', () => {
     const history = [...done('gym', ['2026-11-02', '2026-11-04', '2026-11-06']), ...done('gym', ['2026-11-09'])]
     expect(weeklyStreaks(gym3, history, '2026-11-17', true)).toEqual({ current: 0, best: 1 })
+  })
+})
+
+describe('monthWeeks', () => {
+  // November 2026 with Monday-first weeks: weeks ending 1/11 (Sun), 8, 15, 22, 29. Dec 6 ends in December.
+  const gym = { ...gym3, startDate: '2026-11-02' }
+  const days = (ds: string[]) => ds.map((d) => ({ habitId: 'gym', date: d, done: true }))
+  const logs = days(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-23'])
+
+  it('counts weeks met out of the weeks that ended (the habit started on the 2nd)', () => {
+    // Weeks ending 8 (met), 15 (missed), 22 (met), 29 (missed) → 2 of 4.
+    expect(monthWeeks(gym, logs, 2026, 11, '2026-12-10', true)).toEqual({ met: 2, total: 4 })
+  })
+
+  it('a week in progress only counts once met', () => {
+    expect(monthWeeks(gym, logs, 2026, 11, '2026-11-25', true)).toEqual({ met: 2, total: 3 })
+    const extra = days(['2026-11-24', '2026-11-25'])
+    expect(monthWeeks(gym, [...logs, ...extra], 2026, 11, '2026-11-25', true)).toEqual({ met: 3, total: 4 })
+  })
+
+  it('skips weeks after the habit ended', () => {
+    expect(monthWeeks({ ...gym, endDate: '2026-11-15' }, logs, 2026, 11, '2026-12-10', true)).toEqual({ met: 1, total: 2 })
   })
 })

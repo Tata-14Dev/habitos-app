@@ -15,10 +15,10 @@ precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
 
-// ─── Push notifications (morning reminder) ──────────────────────────────────
+// ─── Push notifications (reminders and weekly summary) ──────────────────────
 
 self.addEventListener('push', (event) => {
-  let data: { title?: string; body?: string; url?: string } = {}
+  let data: { title?: string; body?: string; url?: string; tag?: string } = {}
   try {
     data = event.data?.json() ?? {}
   } catch {
@@ -29,7 +29,8 @@ self.addEventListener('push', (event) => {
       body: data.body ?? '',
       icon: '/pwa-192x192.png',
       badge: '/pwa-64x64.png',
-      tag: 'morning-reminder',
+      // Each kind (morning, evening, weekly) has its own tag so one doesn't replace the other.
+      tag: data.tag ?? 'morning-reminder',
       data: { url: data.url ?? '/' },
     }),
   )

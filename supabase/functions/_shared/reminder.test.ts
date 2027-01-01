@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountDueToday, buildReminder, buildWeeklySummary, dueDate, habitDueOn, localNow, weeklyDueDate } from './reminder'
+import { amountDueToday, buildEvening, buildReminder, buildWeeklySummary, dueDate, eveningDueDate, habitDueOn, localNow, weeklyDueDate } from './reminder'
 
 const BA = 'America/Argentina/Buenos_Aires' // UTC−3
 
@@ -187,5 +187,61 @@ describe('weekly summary', () => {
   })
   it('a quiet week still gets a message', () => {
     expect(buildWeeklySummary('2026-11-22', { tasks: [], habits: [], plans: [], planItems: [], projections: [], habitLogs: [] }).body).toMatch(/Semana tranquila/)
+  })
+})
+
+describe('recordatorio de la noche', () => {
+  const s = { reminderEnabled: true, timeZone: BA }
+  it('sale a las 21 por defecto, una vez por día, si el de la mañana está activado', () => {
+    expect(eveningDueDate(new Date('2026-11-16T23:59:00Z'), s, undefined)).toBeNull() // 20:59
+    expect(eveningDueDate(new Date('2026-11-17T00:00:00Z'), s, undefined)).toBe('2026-11-16') // 21:00
+    expect(eveningDueDate(new Date('2026-11-17T00:10:00Z'), s, '2026-11-16')).toBeNull()
+    expect(eveningDueDate(new Date('2026-11-17T00:00:00Z'), { ...s, eveningReminder: false }, undefined)).toBeNull()
+    expect(eveningDueDate(new Date('2026-11-16T22:30:00Z'), { ...s, eveningTime: '19:30' }, undefined)).toBe('2026-11-16')
+    expect(eveningDueDate(new Date('2026-11-17T00:00:00Z'), { timeZone: BA }, undefined)).toBeNull() // nothing turned on
+  })
+
+  const date = '2026-11-16' // Monday
+  const base = { tasks: [], projections: [], planLogs: [] }
+  const habits = [
+    { id: 'cama', name: 'Hacer la cama', startDate: '2026-11-01' },
+    { id: 'leer', name: 'Leer', startDate: '2026-11-01', kind: 'progress' as const, goal: { type: 'amount' as const, period: 'day' as const, target: 20, unit: 'páginas' } },
+    { id: 'nadar', name: 'Natación', startDate: '2026-11-01', kind: 'scheduled' as const, weekdays: [3] }, // Wednesdays: not today
+    { id: 'est', name: 'Estudiar SOC', startDate: '2026-11-01' },
+  ]
+  const plans = [{ id: 'soc', name: 'SOC', linkedHabitId: 'est' }]
+
+  it('cuenta los que faltan (con cantidad, del día y de un plan)', () => {
+    const r = buildEvening(date, {
+      ...base,
+      habits,
+      plans,
+      planItems: [],
+      habitLogs: [{ habitId: 'cama', date, done: true }, { habitId: 'leer', date, done: false, amount: 10 }],
+    })
+    expect(r).toEqual({ title: '🌙 Te faltan 2 hábitos', body: 'Leer, Estudiar SOC. Todavía estás a tiempo de no cortar la racha.' })
+  })
+
+  it('el hábito de un plan cuenta si hoy avanzaste en el plan', () => {
+    const r = buildEvening(date, {
+      ...base,
+      habits,
+      plans,
+      planItems: [{ id: 'i', planId: 'soc', title: 'Room 1', done: true, doneDate: date }],
+      habitLogs: [{ habitId: 'cama', date, done: true }],
+    })
+    expect(r?.title).toBe('🌙 Te falta 1 hábito')
+  })
+
+  it('si está todo hecho no manda nada', () => {
+    expect(
+      buildEvening(date, {
+        ...base,
+        habits: habits.slice(0, 1),
+        plans: [],
+        planItems: [],
+        habitLogs: [{ habitId: 'cama', date, done: true }],
+      }),
+    ).toBeNull()
   })
 })

@@ -83,3 +83,25 @@ export async function thisDeviceSubscribed(): Promise<boolean> {
   const reg = await navigator.serviceWorker.getRegistration()
   return !!(await reg?.pushManager.getSubscription())
 }
+
+/** Notifications allowed on this device (for the ones the app shows itself, no server involved). */
+export function canNotify(): boolean {
+  return 'Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator
+}
+
+/** Must be called from a tap. True if notifications ended up allowed. */
+export async function allowNotifications(): Promise<boolean> {
+  if (!('Notification' in window)) return false
+  return (await Notification.requestPermission()) === 'granted'
+}
+
+/** A notification shown by the app itself (plan finished, achievement): no-op without permission. */
+export async function notifyHere(title: string, body: string, tag: string, url = '/'): Promise<void> {
+  if (!canNotify()) return
+  try {
+    const reg = await navigator.serviceWorker.ready
+    await reg.showNotification(title, { body, tag, icon: '/pwa-192x192.png', badge: '/pwa-64x64.png', data: { url } })
+  } catch {
+    // Not worth bothering anyone: the in-app card still shows it.
+  }
+}
